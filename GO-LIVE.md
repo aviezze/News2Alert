@@ -38,9 +38,10 @@ Google confirms that an address belongs to the person who types it. The keys are
 
 1. Open the [Google Cloud console](https://console.cloud.google.com/auth/overview) and make a project. Any name works.
 2. Under Google Auth Platform, choose Get started. App name: News2Alert. Support email and contact: your own. Audience: External.
-3. Under Audience, choose Publish app. Google asks for no review, because the site only asks for the email address.
-4. Under Clients, choose Create client, then Web application. Under "Authorised redirect URIs" add your address with `/api/auth/google/back` behind it, for example `https://news2alert.onrender.com/api/auth/google/back`.
-5. Copy the client ID and the client secret to Render. Never put them into the repository.
+3. Under Branding, enter your address as the home page, for example `https://news2alert.onrender.com`, and the same with `/privacy` behind it as the privacy policy. Add `news2alert.onrender.com` under Authorised domains. Leave the logo empty: with one, Google reviews the app first. Save.
+4. Under Audience, choose Publish app.
+5. Under Clients, choose Create client, then Web application. Under "Authorised redirect URIs" add your address with `/api/auth/google/back` behind it, for example `https://news2alert.onrender.com/api/auth/google/back`.
+6. Copy the client ID and the client secret to Render. Never put them into the repository.
 
 **Codes by email as well:** Render lets free sites send no ordinary email. With a free key from [Brevo](https://www.brevo.com) as `MAIL_KEY`, and the sender address you confirmed there as `MAIL_USER`, people without a Google account can sign up too. They get a code by email.
 
