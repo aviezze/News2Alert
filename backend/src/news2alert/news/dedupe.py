@@ -2,6 +2,7 @@
 
 import re
 from functools import lru_cache
+from typing import NamedTuple
 
 from rapidfuzz import fuzz, utils
 
@@ -75,16 +76,28 @@ def _direction(words: set[str]) -> tuple[bool, bool]:
     return bool(stems & UP), bool(stems & DOWN)
 
 
-@lru_cache(maxsize=50_000)
+class Told(NamedTuple):
+    numbers: list[str]
+    symbols: set[str]
+    direction: tuple[bool, bool]
+    words: set[str]
+    tidy: str
+
+
+@lru_cache(maxsize=4_000)
+def _told(title: str) -> Told:
+    """What titles are compared by. Kept, because every new story is compared with all recent ones."""
+    tidy = _tidy(title)
+    words = set(tidy.split()) - SMALL
+    return Told(_numbers(title), set(link(title).symbols), _direction(words), words, tidy)
+
+
 def same_story(a: str, b: str) -> bool:
     """Careful on purpose: showing a story twice is a smaller mistake than hiding a different one."""
-    if _numbers(a) != _numbers(b) or set(link(a).symbols) != set(link(b).symbols):
-        return False
-    a, b = _tidy(a), _tidy(b)
-    first, second = set(a.split()) - SMALL, set(b.split()) - SMALL
-    if _direction(first) != _direction(second):
+    a, b = _told(a), _told(b)
+    if a.numbers != b.numbers or a.symbols != b.symbols or a.direction != b.direction:
         return False
     # If each has a word that the other lacks, one name may have been swapped for another.
-    if not (first <= second or second <= first):
+    if not (a.words <= b.words or b.words <= a.words):
         return False
-    return fuzz.token_sort_ratio(a, b) >= ALIKE
+    return fuzz.token_sort_ratio(a.tidy, b.tidy) >= ALIKE
