@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
 
+import asyncpg
 import redis.exceptions
 import structlog
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -307,6 +308,15 @@ class Service:
                 if client.full:
                     client.add(quotes)
 
+    async def forget_forever(self, every: float = 86_400) -> None:
+        """Once a day, for a copy that runs for weeks. At a start it has been done already."""
+        while True:
+            await asyncio.sleep(every)
+            try:
+                await self.accounts.forget_unproven()
+            except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError) as error:
+                log.warning("api.not_forgotten", error=str(error))
+
     async def report_forever(self, every: float) -> None:
         while True:
             if self.clients:
@@ -438,7 +448,9 @@ def create_app(
                 await service.accounts.keep_owner_free()
                 if email := settings.owner_email.strip().lower():
                     log.info("api.owner", found=await service.accounts.make_owner(email))
+            await service.accounts.forget_unproven()
             tasks = [
+                asyncio.create_task(service.forget_forever()),
                 asyncio.create_task(service.relay_forever(bus.subscribe, service.relay_prices)),
                 asyncio.create_task(service.relay_forever(bus.subscribe_news, service.relay_news)),
                 asyncio.create_task(service.relay_forever(bus.subscribe_shocks, service.relay_shocks)),

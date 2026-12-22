@@ -77,10 +77,8 @@ class Accounts:
         """None: that email belongs to someone. While nobody has shown that it is theirs, the newest one to type it
         may try, and whoever typed it before is out."""
         kept = await self._slowly(hashed, password)
+        await self.forget_unproven()
         async with self._pool.acquire() as conn, conn.transaction():
-            await conn.execute(
-                f"DELETE FROM {self._ns}.accounts WHERE NOT proven AND created_at < now() - $1::interval", FORGET
-            )
             made = await conn.fetchval(
                 f"""INSERT INTO {self._ns}.accounts AS a (email, password, proven) VALUES ($1, $2, $3)
                     ON CONFLICT (email) DO UPDATE SET password = EXCLUDED.password, proven = EXCLUDED.proven
@@ -91,6 +89,18 @@ class Accounts:
             )
             await conn.execute(f"DELETE FROM {self._ns}.sessions WHERE account = $1", made)
         return made
+
+    async def forget_unproven(self) -> None:
+        """Addresses that nobody has shown to be theirs, with all that was kept for them. The privacy page promises it."""
+        async with self._pool.acquire() as conn, conn.transaction():
+            rows = await conn.fetch(
+                f"""DELETE FROM {self._ns}.accounts WHERE NOT proven AND created_at < now() - $1::interval
+                    RETURNING id""",
+                FORGET,
+            )
+            gone = [r["id"] for r in rows]
+            await conn.execute(f"DELETE FROM {self._ns}.desk WHERE id = ANY($1)", gone)
+            await conn.execute(f"DELETE FROM {self._ns}.chats WHERE account = ANY($1)", gone)
 
     async def keep_owner_free(self) -> None:
         """For a copy without an owner: nobody ever gets the owner's number."""

@@ -155,3 +155,45 @@ async def test_mail_can_go_over_https_where_a_host_blocks_mail_ports():
     assert str(asked[0].url).startswith("https://") and "ben@example.com" in body and "12345678" in body
     assert await Mail("smtp", "site@example.com", "", "", key="wrong", web=web).send("x") is False
     await asyncio.sleep(0)
+
+
+async def test_an_address_nobody_showed_to_be_theirs_goes_after_30_days_with_all_that_was_kept(
+    database_url, redis_url, monkeypatch
+):
+    """The privacy page promises it. Where Google is the only way in, no password sign-up comes along to do it."""
+    async with running(database_url, redis_url, **GOOGLE) as system:
+        accounts, desks, chats = Accounts(system.storage), DeskStore(system.storage), Chats(system.storage)
+        await accounts.create_owner("ana@example.com", None)
+        old, proven = [
+            await accounts.create(f"{n}@example.com", "a long password", n == "proven") for n in ("old", "proven")
+        ]
+        recent = await accounts.create("recent@example.com", "a long password")
+        for n, account in enumerate((1, old, proven, recent)):
+            await desks.change(lambda d: d.watchlist.append("TCS"), account)
+            await chats.connect(account, 100 + n, "Ben")
+        await system.storage.pool.execute(
+            "UPDATE real.accounts SET created_at = now() - interval '31 days' WHERE id = ANY($1)", [1, old, proven]
+        )
+    async with running(database_url, redis_url, **GOOGLE) as system:  # the site starts again
+        for table, column in (("accounts", "id"), ("desk", "id"), ("chats", "account")):
+            rows = await system.storage.pool.fetch(f"SELECT {column} FROM real.{table} ORDER BY 1")
+            assert [r[0] for r in rows] == [1, proven, recent], table
+        # A copy that runs for weeks does it without a new start, also after the database was away for a moment.
+        await system.storage.pool.execute(
+            "UPDATE real.accounts SET created_at = now() - interval '31 days' WHERE id = $1", recent
+        )
+        service, tries, forget = system.app.state.service, [], Accounts.forget_unproven
+
+        async def away_at_first(self):
+            tries.append(1)
+            if len(tries) == 1:
+                raise ConnectionRefusedError
+            await forget(self)
+
+        monkeypatch.setattr(Accounts, "forget_unproven", away_at_first)
+        daily = asyncio.create_task(service.forget_forever(every=0.01))
+        async with asyncio.timeout(5):
+            while await system.storage.pool.fetchval("SELECT count(*) FROM real.accounts") > 2:
+                await asyncio.sleep(0.01)
+        daily.cancel()
+        assert len(tries) >= 2
