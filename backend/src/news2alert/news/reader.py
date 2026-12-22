@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from ..gemini import Gemini, NoAnswer, advises
 from ..market.universe import instruments
+from ..radar.news import important
 from .models import EVENTS, NewsItem, ReaderStatus, Reading, Tone
 from .text import plain
 
@@ -28,6 +29,7 @@ log = structlog.get_logger()
 BATCH = 8
 TRIES = 3
 RECENT = timedelta(days=2)
+GATHER = timedelta(seconds=90)  # the free plan counts questions, so a few ordinary stories share one
 IMPORTANT = 2
 FROM = {"filing": "stock exchange filing", "official": "regulator"}
 TONES = {"positive": Tone.BULLISH, "negative": Tone.BEARISH, "neutral": Tone.NEUTRAL, "mixed": Tone.MIXED}
@@ -120,11 +122,11 @@ class Reader:
         self._names = {i.symbol: i.name for i in instruments()}
 
     async def step(self) -> bool:
-        """Reads the next stories. False: none is waiting, or Gemini cannot be asked."""
+        """Reads the next stories. False: too few are waiting, or Gemini cannot be asked."""
         waiting = [i for i in await self.desk.store.unread(self.now() - RECENT, 200) if self.tries[i.id] < TRIES]
         # One that failed before is asked alone, so that it cannot spoil the answer about others.
         batch = [i for i in waiting if not self.tries[i.id]][:BATCH] or waiting[:1]
-        if not batch:
+        if not batch or (len(batch) < BATCH and not any(self._urgent(i) for i in batch)):
             return False
         try:
             first = await self._read(batch)
@@ -151,6 +153,9 @@ class Reader:
         )
         self.status = self.status.model_copy(update={"state": "up", "detail": "", "read_at": self.now()})
         return True
+
+    def _urgent(self, item: NewsItem) -> bool:
+        return self.now() - item.seen_at >= GATHER or important(item.title) is not None
 
     async def _read(self, items: list[NewsItem], again: bool = False) -> Views:
         lines = [

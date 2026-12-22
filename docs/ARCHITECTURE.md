@@ -107,7 +107,7 @@ An account works only when its address is proven: by Google, or by a code sent t
 
 1. **Filing or news?** Paperwork is recognised by NSE's own subject line (`news/routine.py`) and hidden.
 2. **First guess.** A word list or a local model gives a tone at once, so the story shows without delay.
-3. **Gemini** (`news/reader.py`) reads it within about 20 seconds. For every share in the headline it says whether the story is really about that company, what kind of event it is, whether it is official, a report, a rumour or an opinion, what it means for the business, and an impact from 0 to 3. Wrong links are removed. The source has the last word: only a filing or a regulator is official.
+3. **Gemini** (`news/reader.py`) reads it within about 20 seconds if it sounds important or if eight stories are waiting. Ordinary ones wait up to 90 seconds, so that several share one request. For every share in the headline it says whether the story is really about that company, what kind of event it is, whether it is official, a report, a rumour or an opinion, what it means for the business, and an impact from 0 to 3. Wrong links are removed. The source has the last word: only a filing or a regulator is official.
 4. **Second opinion.** Stories with impact 2 or 3 go to another model with a sceptical instruction. If the two disagree, the story is mixed, and the lower impact counts.
 5. **Alert.** Impact 2 rings as medium, 3 as high (`radar/stories.py`). A story that Gemini has not read after three minutes is judged by its wording instead.
 

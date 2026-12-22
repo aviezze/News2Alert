@@ -90,7 +90,7 @@ For the owner:
 
 - **The signals have no proven edge.** On 33 shares from 2019 to 2026 the price model got the next week's direction right 52.2% of the time. Always saying "up" was right 53.1% of the time. Following the signals earned more than holding on 6 of 33 shares.
 - **Gemini can misread a story,** and how often it does has not been measured. Its answers are checked before they are shown: an answer to a question needs a source, its numbers have to stand in that source, and advice is removed.
-- Gemini's free plan allows a limited number of requests a day, and Google does not publish the number. The site stops at 400, shared by everything. After that, word lists and fixed rules do the work until about 1:30 pm.
+- Gemini's free plan allows a limited number of requests a day, and Google does not publish the number. The site stops at 400, shared by everything, and on a busy day 200 companies can use them up. After that, word lists and fixed rules do the work until about 1:30 pm.
 - Gemini's free plan may not be used for people in the EEA, Switzerland and the UK, so with a key the site is not offered there.
 - **Prices and signals cover the Nifty 50 only.** Yahoo does not answer often enough for 200 shares, and the free server is too small.
 - "More stories than usual" can only be told after four trading days, because before that there is nothing to compare with. This counts for a new copy, and here for the 150 companies that joined on 23 December 2026.

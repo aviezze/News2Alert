@@ -196,3 +196,27 @@ async def test_big_batches_are_split(room):
     await room.reader.step()
     assert len(room.sent(0)) == 8 and len(room.sent(1)) == 3
     assert all(n.model == "gemini" for n in (await room.all()).values())
+
+
+async def test_ordinary_stories_gather_for_one_question_and_important_ones_do_not_wait(room):
+    """Gemini's free plan counts questions, and 200 companies are in the news all day."""
+    just_now = 0.2  # minutes
+    await room.store.save([story("a", just_now, title="TCS opens an office in Pune")])
+    assert await room.reader.step() is False and room.google.asked == []
+
+    room.google.says = [[said(1, reason="A new office.", event="other", tone="neutral", impact=0), said(2)]]
+    await room.store.save([story("b", just_now, title="TCS profit misses estimates")])
+    assert await room.reader.step() is True
+    assert {line["headline"] for line in room.sent()} == {"TCS opens an office in Pune", "TCS profit misses estimates"}
+
+
+async def test_an_ordinary_story_is_read_after_a_short_while(room):
+    room.google.says = [[said(event="other", tone="neutral", impact=0)]]
+    await room.store.save([story("a", 1.6, title="TCS opens an office in Pune")])
+    assert await room.reader.step() is True
+
+
+async def test_a_full_question_is_asked_at_once(room):
+    room.google.says = [[said(n, event="other", tone="neutral", impact=0) for n in range(1, 9)]]
+    await room.store.save([story(f"s{n}", 0.1, title=f"TCS opens office number {n}") for n in range(8)])
+    assert await room.reader.step() is True
