@@ -1,0 +1,157 @@
+"""Nobody gets in with an email address that they have not shown to be theirs."""
+
+import asyncio
+
+import httpx
+import pytest
+from test_accounts import ANA, BEN, join, visitor
+from test_api import running
+from test_login import MAIL, NEW, code_in, letters, soon  # noqa: F401 - letters is a fixture
+
+from news2alert import api
+from news2alert.desk.accounts import Accounts
+from news2alert.desk.chats import Chats
+from news2alert.desk.mail import Mail
+from news2alert.desk.store import DeskStore
+
+GOOGLE = dict(sign_in=True, google_client_id="id", google_client_secret="secret")
+
+
+@pytest.fixture
+def vouched(monkeypatch):
+    """Google says that whoever comes back with this code owns that address."""
+
+    async def email(code, *_):
+        return {"ana": "ana@example.com", "ben": "ben@example.com"}.get(code)
+
+    monkeypatch.setattr(api, "google_email", email)
+
+
+async def through_google(client, who: str):
+    await client.get("/api/auth/google")
+    return await client.get(f"/api/auth/google/back?code={who}&state={client.cookies['news2alert-state']}")
+
+
+async def before_the_check(system, email: str, password: str) -> int:
+    """An account from a version that did not look at the address."""
+    made = await Accounts(system.storage).create(email, password)
+    await system.storage.pool.execute("ALTER TABLE real.accounts DROP COLUMN proven")
+    await system.storage._create_tables()
+    return made
+
+
+async def test_without_a_way_to_check_addresses_there_are_no_new_accounts(database_url, redis_url):
+    async with running(database_url, redis_url, sign_in=True) as system, visitor(system) as ana, visitor(system) as ben:
+        assert (await ana.post("/api/auth/sign-up", json=ANA)).status_code == 200  # the owner, on this computer
+        refused = await ben.post("/api/auth/sign-up", json=BEN)
+        assert refused.status_code == 403 and "cannot check" in refused.json()["detail"]
+        assert await Accounts(system.storage).count() == 1 and "set-cookie" not in refused.headers
+
+
+async def test_with_google_alone_a_typed_address_is_not_enough(database_url, redis_url, vouched):
+    async with running(database_url, redis_url, **GOOGLE) as system, visitor(system) as ana, visitor(system) as ben:
+        await ana.post("/api/auth/sign-up", json=ANA)
+        refused = await ben.post("/api/auth/sign-up", json=BEN)
+        assert refused.status_code == 403 and "Google" in refused.json()["detail"]
+        await through_google(ben, "ben")
+        me = (await ben.get("/api/auth/me")).json()
+        assert (me["email"], me["confirmed"], me["has_password"]) == ("ben@example.com", True, False)
+        assert (await ben.get("/api/news")).status_code == 200
+
+
+async def test_an_address_that_was_only_typed_can_still_be_taken_by_its_owner(database_url, redis_url, letters):  # noqa: F811
+    async with running(database_url, redis_url, **MAIL) as system:
+        async with visitor(system) as ana, visitor(system) as thief, visitor(system) as ben:
+            await ana.post("/api/auth/sign-up", json=ANA)
+            await thief.post("/api/auth/sign-up", json=BEN | {"password": "chosen by a thief"})
+            for path in ("/api/news", "/api/desk", "/api/stories"):
+                assert (await thief.get(path)).status_code == 403
+            assert (await thief.post("/api/telegram/link")).status_code == 403
+            assert (await ben.post("/api/auth/sign-up", json=BEN)).status_code == 200
+            assert (await thief.get("/api/desk")).status_code == 401  # signed out
+            _, text = await soon(lambda: len(letters) == 2 and letters[-1])
+            assert (await ben.post("/api/auth/confirm", json={"code": code_in(text)})).status_code == 200
+            assert (
+                await thief.post("/api/auth/sign-in", json=BEN | {"password": "chosen by a thief"})
+            ).status_code == 401
+            assert (await ben.post("/api/auth/sign-up", json=BEN)).status_code == 409  # now it belongs to someone
+
+
+async def test_accounts_from_before_must_show_their_address_once(database_url, redis_url, vouched):
+    async with running(database_url, redis_url, **GOOGLE) as system, visitor(system) as ana, visitor(system) as ben:
+        await ana.post("/api/auth/sign-up", json=ANA)
+        old = await before_the_check(system, "ben@example.com", BEN["password"])
+        await DeskStore(system.storage).change(lambda d: d.watchlist.append("TCS"), old)
+        await Chats(system.storage).connect(old, 666, "Whoever made it")
+        assert (await ana.get("/api/auth/me")).json()["confirmed"] is True  # the owner needs no check
+        await ben.post("/api/auth/sign-in", json=BEN)
+        assert (await ben.get("/api/auth/me")).json()["confirmed"] is False
+        assert (await ben.get("/api/news")).status_code == 403
+        await through_google(ben, "ben")
+        assert (await ben.get("/api/desk")).json()["watchlist"] == ["TCS"]
+        assert await Chats(system.storage).of(old) is None  # it may have been somebody else's phone
+        assert (await ben.get("/api/auth/me")).json()["has_password"] is False
+
+
+async def test_a_code_for_an_unproven_address_goes_only_to_that_address(database_url, redis_url, letters):  # noqa: F811
+    async with running(database_url, redis_url, **MAIL) as system, visitor(system) as ana, visitor(system) as ben:
+        await ana.post("/api/auth/sign-up", json=ANA)
+        old = await before_the_check(system, "ben@example.com", "chosen by a thief")
+        await Chats(system.storage).connect(old, 666, "The thief's phone")
+        await ben.post("/api/auth/forgot", json={"email": "ben@example.com"})
+        to, text = await soon(lambda: letters and letters[-1])
+        assert to == "ben@example.com" and await system.bus.next_message(wait=0.3) is None
+        await ben.post("/api/auth/sign-in", json={"email": "ben@example.com", "password": "chosen by a thief"})
+        assert (await soon(lambda: len(letters) == 2 and letters[-1]))[0] == "ben@example.com"  # the page asks for it
+        reset = {"email": "ben@example.com", "code": code_in(text), "password": NEW}
+        assert (await ben.post("/api/auth/reset", json=reset)).status_code == 200
+        assert (await ben.get("/api/auth/me")).json()["confirmed"] is True
+        assert await Chats(system.storage).of(old) is None
+
+
+async def test_typing_the_owners_address_makes_nobody_the_owner(database_url, redis_url):
+    hosted = dict(sign_in=True, behind_proxy=True, hosted=True, owner_email="ana@example.com")
+    async with running(database_url, redis_url, **hosted) as system:
+        await Accounts(system.storage).create("ana@example.com", "chosen by a thief", proven=False)
+    async with running(database_url, redis_url, **hosted) as system, visitor(system) as thief:
+        door = {"X-Door": "web", "X-Visitor": "9.9.9.9"}
+        await thief.post("/api/auth/sign-in", json=ANA | {"password": "chosen by a thief"}, headers=door)
+        assert (await thief.get("/api/auth/me", headers=door)).json()["owner"] is False
+
+
+async def test_google_leaves_the_password_of_a_proven_account_alone(database_url, redis_url, vouched):
+    async with running(database_url, redis_url, **GOOGLE) as system, visitor(system) as ana, visitor(system) as ben:
+        await ana.post("/api/auth/sign-up", json=ANA)
+        await join(system, ben, BEN)
+        await Chats(system.storage).connect(2, 777, "Ben")
+        await through_google(ben, "ben")
+        assert (await ben.get("/api/auth/me")).json()["has_password"] is True
+        assert (await Chats(system.storage).of(2)).name == "Ben"
+
+
+async def test_the_site_is_full_only_of_people_who_were_checked(database_url, redis_url, letters):  # noqa: F811
+    async with running(database_url, redis_url, most_accounts=2, **MAIL) as system, visitor(system) as ana:
+        await ana.post("/api/auth/sign-up", json=ANA)
+        for n in range(3):
+            async with visitor(system) as other:
+                made = await other.post("/api/auth/sign-up", json=BEN | {"email": f"typed{n}@example.com"})
+                assert made.status_code == 200
+        async with visitor(system) as ben, visitor(system) as late:
+            await join(system, ben, BEN)
+            assert (await late.post("/api/auth/sign-up", json=BEN | {"email": "late@example.com"})).status_code == 403
+
+
+async def test_mail_can_go_over_https_where_a_host_blocks_mail_ports():
+    asked = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(201 if request.headers["api-key"] == "right" else 401)
+
+    web = httpx.MockTransport(answer)
+    mail = Mail("smtp", "site@example.com", "", "", key="right", web=web)
+    assert mail.on and await mail.send("Your code is 12345678.", to="ben@example.com", subject="Your code") is True
+    body = asked[0].content.decode()
+    assert str(asked[0].url).startswith("https://") and "ben@example.com" in body and "12345678" in body
+    assert await Mail("smtp", "site@example.com", "", "", key="wrong", web=web).send("x") is False
+    await asyncio.sleep(0)

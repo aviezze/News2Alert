@@ -1,0 +1,57 @@
+name: tests
+on: workflow_dispatch # by hand, under Actions. A run takes about 10 minutes of the free monthly ones
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: news2alert, POSTGRES_PASSWORD: news2alert, POSTGRES_DB: news2alert_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U news2alert" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest --cov=news2alert --cov-fail-under=70
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit && npx vitest run && npm run build
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: docker compose --env-file demo.env up -d --build --wait --wait-timeout 300
+        env: { DOWNLOAD_MODELS: "false" }
+      - run: npx playwright test
+        working-directory: frontend
+      - name: The same with sign-in, as the owner and as a visitor
+        run: |
+          docker compose --env-file demo.env down -v
+          docker compose --env-file demo.env -f docker-compose.yml -f frontend/e2e/mailbox.yml up -d --wait --wait-timeout 300
+        env: { DOWNLOAD_MODELS: "false", SIGN_IN: "true" }
+      - run: npx playwright test people
+        working-directory: frontend
+        env: { PEOPLE: "1" }
+      - if: failure()
+        run: docker compose logs --tail 100

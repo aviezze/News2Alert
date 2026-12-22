@@ -1,0 +1,163 @@
+name: news2alert
+
+# "web" (Caddy) is the only way in. On a laptop it listens on this computer alone. The "share" profile adds a tunnel,
+# which gives other people an https address. On a server, deploy/server.yml opens the ordinary web ports instead.
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+x-backend: &backend
+  image: news2alert-backend
+  restart: unless-stopped
+  logging: *logs
+  environment: &settings
+    DATA_MODE: ${DATA_MODE:-real}
+    DATABASE_URL: postgresql://${DATABASE_USER:-news2alert}:${POSTGRES_PASSWORD:-news2alert}@db:5432/${DATABASE_NAME:-news2alert}
+    REDIS_URL: redis://redis:6379/0
+    DEMO_SPEED: ${DEMO_SPEED:-60}
+    DEMO_PACK: ${DEMO_PACK:-auto}
+    YAHOO_REQUESTS_PER_HOUR: ${YAHOO_REQUESTS_PER_HOUR:-1500}
+    BLUESKY: ${BLUESKY:-true}
+    DOWNLOAD_MODELS: ${DOWNLOAD_MODELS:-true}
+    EXTRA_FEEDS: ${EXTRA_FEEDS:-}
+    SIGN_IN: ${SIGN_IN:-true}
+    ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
+    MOST_ACCOUNTS: ${MOST_ACCOUNTS:-2000}
+    OWNER_CODE: ${OWNER_CODE:-}
+    VISITORS_HIDE: ${VISITORS_HIDE:-}
+    SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost:3000}
+    TUNNEL_STATUS: http://tunnel:2000/quicktunnel
+    BEHIND_PROXY: "true"
+    ALLOWED_ORIGINS: "[]"
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    MAIL_SERVER: ${MAIL_SERVER:-smtp.gmail.com}
+    MAIL_USER: ${MAIL_USER:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_KEY: ${MAIL_KEY:-}
+    MAIL_TO: ${MAIL_TO:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_DAILY_LIMIT: ${GEMINI_DAILY_LIMIT:-400}
+    GEMINI_PER_MINUTE: ${GEMINI_PER_MINUTE:-10}
+  volumes:
+    - recordings:/app/data/recorded
+    - models:/app/data/models
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  worker:
+    <<: *backend
+    # Built once, here. Two services building the same image name at once can fail.
+    build: ./backend
+    command: news2alert worker
+
+  news:
+    <<: *backend
+    pull_policy: never # it uses the image that the worker builds
+    command: news2alert news
+
+  radar:
+    <<: *backend
+    pull_policy: never # it uses the image that the worker builds
+    command: news2alert radar
+
+  signals:
+    <<: *backend
+    pull_policy: never # it uses the image that the worker builds
+    command: news2alert signals
+
+  bot:
+    <<: *backend
+    pull_policy: never # it uses the image that the worker builds
+    command: news2alert bot
+
+  api:
+    <<: *backend
+    pull_policy: never # it uses the image that the worker builds
+    command: news2alert api --host 0.0.0.0
+    healthcheck:
+      # Up means the API answers. /health also reports the worker, which starts separately.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/auth/me', headers={'X-Door': 'local'}))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    image: news2alert-frontend
+    restart: unless-stopped
+    logging: *logs
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logs
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      SERVER_SITE: ${SERVER_SITE:-/etc/caddy/no-server-site}
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+    volumes:
+      - ./deploy:/etc/caddy:ro
+      - certificates:/data
+    depends_on:
+      api: { condition: service_healthy }
+      frontend: { condition: service_started }
+
+  # A free https address from Cloudflare, without an account. It is new at every start.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [share]
+    restart: unless-stopped
+    logging: *logs
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://web:3001
+    depends_on:
+      web: { condition: service_started }
+
+  # A fixed address on your own domain at Cloudflare. GO-LIVE.md explains it.
+  own-tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [own-address]
+    restart: unless-stopped
+    logging: *logs
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      web: { condition: service_started }
+
+  db:
+    image: timescale/timescaledb-ha:pg16
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-news2alert}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-news2alert}
+      POSTGRES_DB: ${DATABASE_NAME:-news2alert}
+    volumes:
+      - database:/home/postgres/pgdata/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DATABASE_USER:-news2alert} -d ${DATABASE_NAME:-news2alert}"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logs
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:
+  recordings:
+  models:
+  certificates:

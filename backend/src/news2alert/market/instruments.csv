@@ -1,0 +1,65 @@
+symbol,name,sector,yahoo,kind,groups
+NIFTY 50,Nifty 50,Index,^NSEI,index,
+SENSEX,BSE Sensex,Index,^BSESN,index,
+BANK NIFTY,Nifty Bank,Index,^NSEBANK,index,
+NIFTY IT,Nifty IT,Index,^CNXIT,index,
+INDIA VIX,India VIX,Index,^INDIAVIX,index,
+ADANIENT,Adani Enterprises,Metals & Mining,ADANIENT.NS,equity,NIFTY50
+ADANIPORTS,Adani Ports & SEZ,Services,ADANIPORTS.NS,equity,NIFTY50 SENSEX
+APOLLOHOSP,Apollo Hospitals,Healthcare,APOLLOHOSP.NS,equity,NIFTY50
+ASIANPAINT,Asian Paints,Consumer Durables,ASIANPAINT.NS,equity,NIFTY50 SENSEX
+AXISBANK,Axis Bank,Financial Services,AXISBANK.NS,equity,NIFTY50 BANKNIFTY SENSEX
+BSE,BSE Ltd,Financial Services,BSE.NS,equity,NIFTY50
+BAJAJ-AUTO,Bajaj Auto,Automobile,BAJAJ-AUTO.NS,equity,NIFTY50
+BAJFINANCE,Bajaj Finance,Financial Services,BAJFINANCE.NS,equity,NIFTY50 SENSEX
+BAJAJFINSV,Bajaj Finserv,Financial Services,BAJAJFINSV.NS,equity,NIFTY50 SENSEX
+BEL,Bharat Electronics,Capital Goods,BEL.NS,equity,NIFTY50 SENSEX
+BHARTIARTL,Bharti Airtel,Telecommunication,BHARTIARTL.NS,equity,NIFTY50 SENSEX
+CIPLA,Cipla,Healthcare,CIPLA.NS,equity,NIFTY50
+COALINDIA,Coal India,"Oil, Gas & Fuels",COALINDIA.NS,equity,NIFTY50
+DRREDDY,Dr. Reddy's Laboratories,Healthcare,DRREDDY.NS,equity,NIFTY50
+EICHERMOT,Eicher Motors,Automobile,EICHERMOT.NS,equity,NIFTY50
+ETERNAL,Eternal,Consumer Services,ETERNAL.NS,equity,NIFTY50 SENSEX
+GRASIM,Grasim Industries,Construction Materials,GRASIM.NS,equity,NIFTY50
+HCLTECH,HCL Technologies,Information Technology,HCLTECH.NS,equity,NIFTY50 SENSEX
+HDFCBANK,HDFC Bank,Financial Services,HDFCBANK.NS,equity,NIFTY50 BANKNIFTY SENSEX
+HDFCLIFE,HDFC Life Insurance,Financial Services,HDFCLIFE.NS,equity,NIFTY50
+HINDALCO,Hindalco Industries,Metals & Mining,HINDALCO.NS,equity,NIFTY50
+HINDUNILVR,Hindustan Unilever,FMCG,HINDUNILVR.NS,equity,NIFTY50 SENSEX
+ICICIBANK,ICICI Bank,Financial Services,ICICIBANK.NS,equity,NIFTY50 BANKNIFTY SENSEX
+ITC,ITC,FMCG,ITC.NS,equity,NIFTY50 SENSEX
+INFY,Infosys,Information Technology,INFY.NS,equity,NIFTY50 SENSEX
+INDIGO,InterGlobe Aviation,Services,INDIGO.NS,equity,NIFTY50 SENSEX
+JSWSTEEL,JSW Steel,Metals & Mining,JSWSTEEL.NS,equity,NIFTY50
+JIOFIN,Jio Financial Services,Financial Services,JIOFIN.NS,equity,NIFTY50
+KOTAKBANK,Kotak Mahindra Bank,Financial Services,KOTAKBANK.NS,equity,NIFTY50 BANKNIFTY SENSEX
+LT,Larsen & Toubro,Construction,LT.NS,equity,NIFTY50 SENSEX
+M&M,Mahindra & Mahindra,Automobile,M&M.NS,equity,NIFTY50 SENSEX
+MARUTI,Maruti Suzuki,Automobile,MARUTI.NS,equity,NIFTY50 SENSEX
+MAXHEALTH,Max Healthcare,Healthcare,MAXHEALTH.NS,equity,NIFTY50
+NTPC,NTPC,Power,NTPC.NS,equity,NIFTY50 SENSEX
+NESTLEIND,Nestle India,FMCG,NESTLEIND.NS,equity,NIFTY50
+ONGC,ONGC,"Oil, Gas & Fuels",ONGC.NS,equity,NIFTY50
+POWERGRID,Power Grid Corporation,Power,POWERGRID.NS,equity,NIFTY50 SENSEX
+RELIANCE,Reliance Industries,"Oil, Gas & Fuels",RELIANCE.NS,equity,NIFTY50 SENSEX
+SBILIFE,SBI Life Insurance,Financial Services,SBILIFE.NS,equity,NIFTY50
+SHRIRAMFIN,Shriram Finance,Financial Services,SHRIRAMFIN.NS,equity,NIFTY50 SENSEX
+SBIN,State Bank of India,Financial Services,SBIN.NS,equity,NIFTY50 BANKNIFTY SENSEX
+SUNPHARMA,Sun Pharmaceutical,Healthcare,SUNPHARMA.NS,equity,NIFTY50 SENSEX
+TCS,Tata Consultancy Services,Information Technology,TCS.NS,equity,NIFTY50 SENSEX
+TATACONSUM,Tata Consumer Products,FMCG,TATACONSUM.NS,equity,NIFTY50
+TMPV,Tata Motors Passenger Vehicles,Automobile,TMPV.NS,equity,NIFTY50
+TATASTEEL,Tata Steel,Metals & Mining,TATASTEEL.NS,equity,NIFTY50 SENSEX
+TECHM,Tech Mahindra,Information Technology,TECHM.NS,equity,NIFTY50 SENSEX
+TITAN,Titan Company,Consumer Durables,TITAN.NS,equity,NIFTY50 SENSEX
+TRENT,Trent,Consumer Services,TRENT.NS,equity,NIFTY50
+ULTRACEMCO,UltraTech Cement,Construction Materials,ULTRACEMCO.NS,equity,NIFTY50 SENSEX
+AUBANK,AU Small Finance Bank,Financial Services,AUBANK.NS,equity,BANKNIFTY
+BANKBARODA,Bank of Baroda,Financial Services,BANKBARODA.NS,equity,BANKNIFTY
+CANBK,Canara Bank,Financial Services,CANBK.NS,equity,BANKNIFTY
+FEDERALBNK,Federal Bank,Financial Services,FEDERALBNK.NS,equity,BANKNIFTY
+IDFCFIRSTB,IDFC First Bank,Financial Services,IDFCFIRSTB.NS,equity,BANKNIFTY
+INDUSINDBK,IndusInd Bank,Financial Services,INDUSINDBK.NS,equity,BANKNIFTY
+PNB,Punjab National Bank,Financial Services,PNB.NS,equity,BANKNIFTY
+UNIONBANK,Union Bank of India,Financial Services,UNIONBANK.NS,equity,BANKNIFTY
+YESBANK,Yes Bank,Financial Services,YESBANK.NS,equity,BANKNIFTY

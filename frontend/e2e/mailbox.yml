@@ -1,0 +1,9 @@
+# Adds the stand-in mailbox, so that the tests can read the codes for new accounts.
+services:
+  api:
+    environment: { MAIL_USER: site@example.com, MAIL_KEY: only-for-tests, MAIL_SERVICE: "http://mailbox:9000" }
+  mailbox:
+    image: node:22-alpine
+    command: node /mailbox.mjs
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["./frontend/e2e/mailbox.mjs:/mailbox.mjs:ro"]

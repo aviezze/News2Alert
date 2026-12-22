@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.env*
+**/tests
+**/data
+frontend/e2e
+frontend/test-results
+docs
+logs
+*.zip
+frontend/out

@@ -1,0 +1,7 @@
+# Added on a server: the site answers on the ordinary web ports and gets its own https certificate.
+services:
+  web:
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SERVER_SITE: /etc/caddy/server-site.caddy
+      SITE_DOMAIN: ${SITE_DOMAIN:?write SITE_DOMAIN in .env}

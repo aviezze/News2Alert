@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+node_modules/
+.next/
+.env
+.env.new
+*.tsbuildinfo
+next-env.d.ts
+data/recorded/
+.tools/
+data/models/
+test-results/
+playwright-report/
+logs/
+backups/
+News2Alert online.url
+out/

@@ -1,0 +1,5 @@
+# A server with its own address. Caddy gets and renews the https certificate by itself.
+{$SITE_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	import inside web {remote_host} https
+}

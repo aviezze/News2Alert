@@ -1,0 +1,49 @@
+{
+  "sources": [
+    "Expected 2027 dates: pocketful.in/blog/personal-finance/stock-market-holidays-2027, tentative as of 2026-12-01. When NSE publishes its list, move it to holidays",
+    "NSE trading holiday list 2026 (circular NSE/CMTR/71775), as listed on rupeezy.in/share-market-holiday, checked 2026-12-21",
+    "Session times: NSE closing auction page; Upstox and Zerodha notes on the 7 December 2026 change"
+  ],
+  "holidays": {
+    "2026": {
+      "2026-01-15": "Municipal Corporation Election in Maharashtra",
+      "2026-01-26": "Republic Day",
+      "2026-03-03": "Holi",
+      "2026-03-26": "Shri Ram Navami",
+      "2026-03-31": "Shri Mahavir Jayanti",
+      "2026-04-03": "Good Friday",
+      "2026-04-14": "Dr. Baba Saheb Ambedkar Jayanti",
+      "2026-05-01": "Maharashtra Day",
+      "2026-05-28": "Bakri Id",
+      "2026-06-26": "Moharram",
+      "2026-09-14": "Ganesh Chaturthi",
+      "2026-10-02": "Mahatma Gandhi Jayanti",
+      "2026-10-20": "Dussehra",
+      "2026-11-10": "Diwali Balipratipada",
+      "2026-11-24": "Guru Nanak Jayanti",
+      "2026-12-25": "Christmas"
+    }
+  },
+  "expected": {
+    "2027": {
+      "2027-01-26": "Republic Day",
+      "2027-03-10": "Id-ul-Fitr",
+      "2027-03-22": "Holi",
+      "2027-03-26": "Good Friday",
+      "2027-04-14": "Dr. Baba Saheb Ambedkar Jayanti",
+      "2027-04-15": "Shri Ram Navami",
+      "2027-04-19": "Shri Mahavir Jayanti",
+      "2027-05-17": "Bakri Id",
+      "2027-06-16": "Moharram",
+      "2027-10-29": "Diwali Laxmi Pujan"
+    }
+  },
+  "sessions": [
+    {"from": "1900-01-01", "phases": [["PRE_OPEN", "09:00", "09:15"], ["OPEN", "09:15", "15:30"], ["POST_CLOSE", "15:40", "16:00"]]},
+    {"from": "2026-08-03", "phases": [["PRE_OPEN", "09:00", "09:15"], ["OPEN", "09:15", "15:15"], ["CLOSING_AUCTION", "15:15", "15:35"], ["POST_CLOSE", "15:50", "16:00"]]},
+    {"from": "2026-12-07", "phases": [["PRE_OPEN", "09:00", "09:15"], ["OPEN", "09:15", "15:30"], ["CLOSING_AUCTION", "15:30", "15:40"], ["POST_CLOSE", "15:50", "16:00"]]}
+  ],
+  "special": {
+    "2026-11-08": {"note": "Diwali Muhurat trading", "phases": [["PRE_OPEN", "14:05", "14:20"], ["OPEN", "14:20", "15:15"], ["CLOSING_AUCTION", "15:15", "15:35"]]}
+  }
+}

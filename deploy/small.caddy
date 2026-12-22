@@ -1,0 +1,19 @@
+# The small version. The host in front (Render, which uses Cloudflare) brings https and says who is calling.
+http://:{$PORT:10000} {
+	import guard web {http.request.header.Cf-Connecting-Ip} https
+	handle {
+		root * /pages
+		@kept path /_next/static/*
+		header @kept Cache-Control "public, max-age=31536000, immutable"
+		# Without this, a browser may go on showing the pages of an older version.
+		@page not path /_next/static/*
+		header @page Cache-Control no-cache
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+	handle_errors {
+		root * /pages
+		rewrite * /404.html
+		file_server
+	}
+}

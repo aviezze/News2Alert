@@ -1,0 +1,28 @@
+/* Colours: grey-teal, straw for "now", sage for up and rose for down. */
+@theme static {
+  --color-ground: oklch(0.225 0.016 215);
+  --color-panel: oklch(0.262 0.018 215);
+  --color-raised: oklch(0.31 0.02 215);
+  --color-line: oklch(0.36 0.018 215);
+  --color-ink: oklch(0.94 0.008 200);
+  --color-soft: oklch(0.755 0.018 210);
+
+  --color-straw: oklch(0.86 0.065 90);
+  --color-focus: oklch(0.86 0.065 90);
+
+  --color-up: oklch(0.76 0.085 162);
+  --color-up-text: oklch(0.81 0.085 162);
+  --color-down: oklch(0.72 0.095 24);
+  --color-down-text: oklch(0.79 0.08 26);
+
+  --font-sans: "Anek Latin Variable", system-ui, sans-serif;
+}
+
+:root {
+  --gutter: clamp(1rem, 3.5vw, 4rem);
+  --container: 1320px;
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+}

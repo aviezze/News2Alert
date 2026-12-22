@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
+
+.wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.panel { background: var(--color-panel); color: var(--color-ink); border-radius: var(--radius-panel); }
+
+.control { min-height: 2.5rem; cursor: pointer; border-radius: var(--radius-control); background: transparent; color: var(--color-soft); padding-inline: 0.875rem; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.control:hover { color: var(--color-ink); }
+.control:active { background: var(--color-line); }
+.control[aria-pressed="true"], select.control { background: var(--color-raised); color: var(--color-ink); }
+.control:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* A story that has just arrived. */
+@keyframes arrive { from { background: var(--color-raised); } }
+.arrived { animation: arrive 6s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .arrived { animation: none; } }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.popup { animation: rise 220ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .popup { animation: none; } }

@@ -1,0 +1,32 @@
+[
+  {
+    "symbol": "HCLTECH",
+    "date": "2025-01-14",
+    "headlines": [
+      {
+        "title": "India's HCLTech shares slump after Q3 revenue miss",
+        "url": "https://m.investing.com/news/stock-market-news/indias-hcltech-shares-slump-after-q3-revenue-miss-3810754",
+        "label": "Investing.com",
+        "published_at": "2025-01-14T10:23:00+05:30"
+      },
+      {
+        "title": "HCL Tech shares tumble 10%; market valuation erodes by Rs 46,987 cr",
+        "url": "https://www.business-standard.com/amp/markets/news/hcl-tech-shares-tumble-10-market-valuation-erodes-by-rs-46-987-cr-125011400210_1.html",
+        "label": "Business Standard",
+        "published_at": "2025-01-14T10:37:00+05:30"
+      }
+    ]
+  },
+  {
+    "symbol": "KOTAKBANK",
+    "date": "2025-07-28",
+    "headlines": [
+      {
+        "title": "Kotak Mahindra Bank shares tank 7%; Uday Kotak loses Rs 7,750 cr; target prices",
+        "url": "https://businesstoday.in/markets/stocks/story/kotak-mahindra-bank-shares-tank-7-uday-kotak-loses-rs-7750-cr-target-prices-486546-2025-07-28",
+        "label": "Business Today",
+        "published_at": "2025-07-28T10:41:00+05:30"
+      }
+    ]
+  }
+]

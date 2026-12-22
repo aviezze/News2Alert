@@ -1,0 +1,42 @@
+# Caddy is the only way in. It serves the pages and the API at one address, and tells the API through which door
+# a request came. Both headers are written over, so nobody outside can set them.
+(guard) {
+	log
+	encode zstd gzip
+	request_body {
+		max_size 64KB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://s.tradingview.com https://www.tradingview-widget.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com; object-src 'none'"
+	}
+	@api path /api/* /ws
+	handle @api {
+		reverse_proxy {$API_HOST:api:8000} {
+			header_up X-Door {args[0]}
+			header_up X-Visitor {args[1]}
+			header_up X-Forwarded-Proto {args[2]}
+		}
+	}
+}
+
+(inside) {
+	import guard {args[0]} {args[1]} {args[2]}
+	handle {
+		reverse_proxy {$WEB_HOST:frontend:3000}
+	}
+}
+
+# This computer. Docker publishes this port on 127.0.0.1 only.
+http://:3000 {
+	import inside local 127.0.0.1 http
+}
+
+# Cloudflare's tunnel. Only the tunnel container can reach this port.
+http://:3001 {
+	import inside tunnel {http.request.header.Cf-Connecting-Ip} https
+}
+
+import {$SERVER_SITE:/etc/caddy/no-server-site}
