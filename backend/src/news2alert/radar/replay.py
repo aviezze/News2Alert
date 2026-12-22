@@ -9,7 +9,7 @@ import numpy as np
 from pydantic import AwareDatetime, BaseModel, TypeAdapter
 
 from ..market.clock import IST
-from ..market.universe import tracked
+from ..market.universe import priced
 from ..models import Bar, Quality, Quote
 from ..news.models import NewsItem
 from ..news.scoring import Scorer
@@ -76,7 +76,7 @@ async def record_event(
     """Saves a past day as a replay. Yahoo keeps hourly prices for about two years, but minute prices only for a month."""
     start = datetime.combine(day, datetime.min.time(), IST)
     bars, prev_close, past = [], {}, {}
-    for name in symbols or [s for s in tracked() if s != "INDIA VIX"]:
+    for name in symbols or [s for s in priced() if s != "INDIA VIX"]:
         try:
             hours = await provider.get_history(name, "60m", start - BEFORE, start + timedelta(days=1))
         except ProviderError:

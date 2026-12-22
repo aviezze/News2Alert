@@ -85,7 +85,7 @@ class NewsStore:
         """Every item of each company but paperwork. Erased posts too: their time and author's wording flags still count."""
         rows = await self._pool.fetch(
             f"""SELECT * FROM {self._table} WHERE published_at >= $1 AND symbols && $2::text[] AND routine = ''
-                AND (title <> '' OR kind = 'social') ORDER BY published_at DESC LIMIT 5000""",
+                AND (title <> '' OR kind = 'social') ORDER BY published_at DESC LIMIT 20000""",
             since,
             symbols,
         )

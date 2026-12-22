@@ -54,12 +54,153 @@ TECHM,Tech Mahindra,Information Technology,TECHM.NS,equity,NIFTY50 SENSEX
 TITAN,Titan Company,Consumer Durables,TITAN.NS,equity,NIFTY50 SENSEX
 TRENT,Trent,Consumer Services,TRENT.NS,equity,NIFTY50
 ULTRACEMCO,UltraTech Cement,Construction Materials,ULTRACEMCO.NS,equity,NIFTY50 SENSEX
-AUBANK,AU Small Finance Bank,Financial Services,AUBANK.NS,equity,BANKNIFTY
-BANKBARODA,Bank of Baroda,Financial Services,BANKBARODA.NS,equity,BANKNIFTY
-CANBK,Canara Bank,Financial Services,CANBK.NS,equity,BANKNIFTY
-FEDERALBNK,Federal Bank,Financial Services,FEDERALBNK.NS,equity,BANKNIFTY
-IDFCFIRSTB,IDFC First Bank,Financial Services,IDFCFIRSTB.NS,equity,BANKNIFTY
-INDUSINDBK,IndusInd Bank,Financial Services,INDUSINDBK.NS,equity,BANKNIFTY
-PNB,Punjab National Bank,Financial Services,PNB.NS,equity,BANKNIFTY
-UNIONBANK,Union Bank of India,Financial Services,UNIONBANK.NS,equity,BANKNIFTY
-YESBANK,Yes Bank,Financial Services,YESBANK.NS,equity,BANKNIFTY
+ABB,ABB India,Capital Goods,ABB.NS,equity,NEXT50
+ADANIENSOL,Adani Energy Solutions,Power,ADANIENSOL.NS,equity,NEXT50
+ADANIGREEN,Adani Green Energy,Power,ADANIGREEN.NS,equity,NEXT50
+ADANIPOWER,Adani Power,Power,ADANIPOWER.NS,equity,NEXT50
+AMBUJACEM,Ambuja Cements,Construction Materials,AMBUJACEM.NS,equity,NEXT50
+DMART,Avenue Supermarts (DMart),Consumer Services,DMART.NS,equity,NEXT50
+BAJAJHLDNG,Bajaj Holdings,Financial Services,BAJAJHLDNG.NS,equity,NEXT50
+BANKBARODA,Bank of Baroda,Financial Services,BANKBARODA.NS,equity,NEXT50 BANKNIFTY
+BPCL,Bharat Petroleum,"Oil, Gas & Fuels",BPCL.NS,equity,NEXT50
+BOSCHLTD,Bosch,Automobile,BOSCHLTD.NS,equity,NEXT50
+BRITANNIA,Britannia Industries,FMCG,BRITANNIA.NS,equity,NEXT50
+CGPOWER,CG Power,Capital Goods,CGPOWER.NS,equity,NEXT50
+CANBK,Canara Bank,Financial Services,CANBK.NS,equity,NEXT50 BANKNIFTY
+CHOLAFIN,Cholamandalam Investment,Financial Services,CHOLAFIN.NS,equity,NEXT50
+CUMMINSIND,Cummins India,Capital Goods,CUMMINSIND.NS,equity,NEXT50
+DLF,DLF,Realty,DLF.NS,equity,NEXT50
+DIVISLAB,Divi's Laboratories,Healthcare,DIVISLAB.NS,equity,NEXT50
+GAIL,GAIL,"Oil, Gas & Fuels",GAIL.NS,equity,NEXT50
+GODREJCP,Godrej Consumer Products,FMCG,GODREJCP.NS,equity,NEXT50
+HDFCAMC,HDFC Asset Management,Financial Services,HDFCAMC.NS,equity,NEXT50
+HAL,Hindustan Aeronautics,Capital Goods,HAL.NS,equity,NEXT50
+HINDZINC,Hindustan Zinc,Metals & Mining,HINDZINC.NS,equity,NEXT50
+POWERINDIA,Hitachi Energy India,Capital Goods,POWERINDIA.NS,equity,NEXT50
+HYUNDAI,Hyundai Motor India,Automobile,HYUNDAI.NS,equity,NEXT50
+IOC,Indian Oil,"Oil, Gas & Fuels",IOC.NS,equity,NEXT50
+IRFC,Indian Railway Finance Corporation,Financial Services,IRFC.NS,equity,NEXT50
+JINDALSTEL,Jindal Steel,Metals & Mining,JINDALSTEL.NS,equity,NEXT50
+LTM,LTM (LTIMindtree),Information Technology,LTM.NS,equity,NEXT50
+MAZDOCK,Mazagon Dock Shipbuilders,Capital Goods,MAZDOCK.NS,equity,NEXT50
+MUTHOOTFIN,Muthoot Finance,Financial Services,MUTHOOTFIN.NS,equity,NEXT50
+PIDILITIND,Pidilite Industries,Chemicals,PIDILITIND.NS,equity,NEXT50
+POLYCAB,Polycab India,Capital Goods,POLYCAB.NS,equity,NEXT50
+PFC,Power Finance Corporation,Financial Services,PFC.NS,equity,NEXT50
+PNB,Punjab National Bank,Financial Services,PNB.NS,equity,NEXT50 BANKNIFTY
+MOTHERSON,Samvardhana Motherson,Automobile,MOTHERSON.NS,equity,NEXT50
+ENRIN,Siemens Energy India,Capital Goods,ENRIN.NS,equity,NEXT50
+SIEMENS,Siemens,Capital Goods,SIEMENS.NS,equity,NEXT50
+SOLARINDS,Solar Industries,Chemicals,SOLARINDS.NS,equity,NEXT50
+TVSMOTOR,TVS Motor,Automobile,TVSMOTOR.NS,equity,NEXT50
+TATACAP,Tata Capital,Financial Services,TATACAP.NS,equity,NEXT50
+TMCV,Tata Motors Commercial Vehicles,Capital Goods,TMCV.NS,equity,NEXT50
+TATAPOWER,Tata Power,Power,TATAPOWER.NS,equity,NEXT50
+TORNTPHARM,Torrent Pharmaceuticals,Healthcare,TORNTPHARM.NS,equity,NEXT50
+UNIONBANK,Union Bank of India,Financial Services,UNIONBANK.NS,equity,NEXT50 BANKNIFTY
+VBL,Varun Beverages,FMCG,VBL.NS,equity,NEXT50
+VAML,Vedanta Aluminium Metal,Metals & Mining,VAML.NS,equity,NEXT50
+VEDL,Vedanta,Metals & Mining,VEDL.NS,equity,NEXT50
+IDEA,Vodafone Idea,Telecommunication,IDEA.NS,equity,NEXT50
+WIPRO,Wipro,Information Technology,WIPRO.NS,equity,NEXT50
+ZYDUSLIFE,Zydus Lifesciences,Healthcare,ZYDUSLIFE.NS,equity,NEXT50
+360ONE,360 ONE WAM,Financial Services,360ONE.NS,equity,MIDCAP100
+APLAPOLLO,APL Apollo Tubes,Capital Goods,APLAPOLLO.NS,equity,MIDCAP100
+AUBANK,AU Small Finance Bank,Financial Services,AUBANK.NS,equity,MIDCAP100 BANKNIFTY
+ATGL,Adani Total Gas,"Oil, Gas & Fuels",ATGL.NS,equity,MIDCAP100
+ABCAPITAL,Aditya Birla Capital,Financial Services,ABCAPITAL.NS,equity,MIDCAP100
+APARINDS,Apar Industries,Capital Goods,APARINDS.NS,equity,MIDCAP100
+ASHOKLEY,Ashok Leyland,Capital Goods,ASHOKLEY.NS,equity,MIDCAP100
+ASTRAL,Astral,Capital Goods,ASTRAL.NS,equity,MIDCAP100
+AUROPHARMA,Aurobindo Pharma,Healthcare,AUROPHARMA.NS,equity,MIDCAP100
+BANKINDIA,Bank of India,Financial Services,BANKINDIA.NS,equity,MIDCAP100
+MAHABANK,Bank of Maharashtra,Financial Services,MAHABANK.NS,equity,MIDCAP100
+BDL,Bharat Dynamics,Capital Goods,BDL.NS,equity,MIDCAP100
+BHARATFORG,Bharat Forge,Automobile,BHARATFORG.NS,equity,MIDCAP100
+BHEL,Bharat Heavy Electricals,Capital Goods,BHEL.NS,equity,MIDCAP100
+GROWW,Groww (Billionbrains),Financial Services,GROWW.NS,equity,MIDCAP100
+BIOCON,Biocon,Healthcare,BIOCON.NS,equity,MIDCAP100
+BLUESTARCO,Blue Star,Consumer Durables,BLUESTARCO.NS,equity,MIDCAP100
+COCHINSHIP,Cochin Shipyard,Capital Goods,COCHINSHIP.NS,equity,MIDCAP100
+COFORGE,Coforge,Information Technology,COFORGE.NS,equity,MIDCAP100
+COLPAL,Colgate-Palmolive India,FMCG,COLPAL.NS,equity,MIDCAP100
+CONCOR,Container Corporation,Services,CONCOR.NS,equity,MIDCAP100
+DABUR,Dabur,FMCG,DABUR.NS,equity,MIDCAP100
+DIXON,Dixon Technologies,Consumer Durables,DIXON.NS,equity,MIDCAP100
+EXIDEIND,Exide Industries,Automobile,EXIDEIND.NS,equity,MIDCAP100
+NYKAA,Nykaa (FSN E-Commerce),Consumer Services,NYKAA.NS,equity,MIDCAP100
+FEDERALBNK,Federal Bank,Financial Services,FEDERALBNK.NS,equity,MIDCAP100 BANKNIFTY
+FORTIS,Fortis Healthcare,Healthcare,FORTIS.NS,equity,MIDCAP100
+GVT&D,GE Vernova T&D India,Capital Goods,GVT&D.NS,equity,MIDCAP100
+GMRAIRPORT,GMR Airports,Services,GMRAIRPORT.NS,equity,MIDCAP100
+GLENMARK,Glenmark Pharmaceuticals,Healthcare,GLENMARK.NS,equity,MIDCAP100
+GODFRYPHLP,Godfrey Phillips India,FMCG,GODFRYPHLP.NS,equity,MIDCAP100
+GODREJPROP,Godrej Properties,Realty,GODREJPROP.NS,equity,MIDCAP100
+HAVELLS,Havells India,Consumer Durables,HAVELLS.NS,equity,MIDCAP100
+HEROMOTOCO,Hero MotoCorp,Automobile,HEROMOTOCO.NS,equity,MIDCAP100
+HINDCOPPER,Hindustan Copper,Metals & Mining,HINDCOPPER.NS,equity,MIDCAP100
+HINDPETRO,Hindustan Petroleum,"Oil, Gas & Fuels",HINDPETRO.NS,equity,MIDCAP100
+ICICIGI,ICICI Lombard,Financial Services,ICICIGI.NS,equity,MIDCAP100
+ICICIAMC,ICICI Prudential AMC,Financial Services,ICICIAMC.NS,equity,MIDCAP100
+IDFCFIRSTB,IDFC First Bank,Financial Services,IDFCFIRSTB.NS,equity,MIDCAP100 BANKNIFTY
+INDIANB,Indian Bank,Financial Services,INDIANB.NS,equity,MIDCAP100
+INDHOTEL,Indian Hotels,Consumer Services,INDHOTEL.NS,equity,MIDCAP100
+IRCTC,IRCTC,Consumer Services,IRCTC.NS,equity,MIDCAP100
+IREDA,IREDA,Financial Services,IREDA.NS,equity,MIDCAP100
+INDUSTOWER,Indus Towers,Telecommunication,INDUSTOWER.NS,equity,MIDCAP100
+INDUSINDBK,IndusInd Bank,Financial Services,INDUSINDBK.NS,equity,MIDCAP100 BANKNIFTY
+NAUKRI,Info Edge (Naukri),Consumer Services,NAUKRI.NS,equity,MIDCAP100
+JSWENERGY,JSW Energy,Power,JSWENERGY.NS,equity,MIDCAP100
+JUBLFOOD,Jubilant FoodWorks,Consumer Services,JUBLFOOD.NS,equity,MIDCAP100
+KEI,KEI Industries,Capital Goods,KEI.NS,equity,MIDCAP100
+KALYANKJIL,Kalyan Jewellers,Consumer Durables,KALYANKJIL.NS,equity,MIDCAP100
+LTF,L&T Finance,Financial Services,LTF.NS,equity,MIDCAP100
+LGEINDIA,LG Electronics India,Consumer Durables,LGEINDIA.NS,equity,MIDCAP100
+LICHSGFIN,LIC Housing Finance,Financial Services,LICHSGFIN.NS,equity,MIDCAP100
+LAURUSLABS,Laurus Labs,Healthcare,LAURUSLABS.NS,equity,MIDCAP100
+LENSKART,Lenskart,Consumer Services,LENSKART.NS,equity,MIDCAP100
+LICI,LIC of India,Financial Services,LICI.NS,equity,MIDCAP100
+LODHA,Lodha Developers,Realty,LODHA.NS,equity,MIDCAP100
+LUPIN,Lupin,Healthcare,LUPIN.NS,equity,MIDCAP100
+MRF,MRF,Automobile,MRF.NS,equity,MIDCAP100
+M&MFIN,Mahindra Finance,Financial Services,M&MFIN.NS,equity,MIDCAP100
+MANKIND,Mankind Pharma,Healthcare,MANKIND.NS,equity,MIDCAP100
+MARICO,Marico,FMCG,MARICO.NS,equity,MIDCAP100
+MFSL,Max Financial Services,Financial Services,MFSL.NS,equity,MIDCAP100
+MEESHO,Meesho,Consumer Services,MEESHO.NS,equity,MIDCAP100
+MOTILALOFS,Motilal Oswal Financial Services,Financial Services,MOTILALOFS.NS,equity,MIDCAP100
+MPHASIS,Mphasis,Information Technology,MPHASIS.NS,equity,MIDCAP100
+MCX,MCX,Financial Services,MCX.NS,equity,MIDCAP100
+NHPC,NHPC,Power,NHPC.NS,equity,MIDCAP100
+NLCINDIA,NLC India,Power,NLCINDIA.NS,equity,MIDCAP100
+NMDC,NMDC,Metals & Mining,NMDC.NS,equity,MIDCAP100
+NATIONALUM,National Aluminium (NALCO),Metals & Mining,NATIONALUM.NS,equity,MIDCAP100
+OBEROIRLTY,Oberoi Realty,Realty,OBEROIRLTY.NS,equity,MIDCAP100
+OIL,Oil India,"Oil, Gas & Fuels",OIL.NS,equity,MIDCAP100
+PAYTM,Paytm (One 97),Financial Services,PAYTM.NS,equity,MIDCAP100
+OFSS,Oracle Financial Services,Information Technology,OFSS.NS,equity,MIDCAP100
+POLICYBZR,PB Fintech (Policybazaar),Financial Services,POLICYBZR.NS,equity,MIDCAP100
+PIIND,PI Industries,Chemicals,PIIND.NS,equity,MIDCAP100
+PAGEIND,Page Industries,Textiles,PAGEIND.NS,equity,MIDCAP100
+PATANJALI,Patanjali Foods,FMCG,PATANJALI.NS,equity,MIDCAP100
+PERSISTENT,Persistent Systems,Information Technology,PERSISTENT.NS,equity,MIDCAP100
+PHOENIXLTD,Phoenix Mills,Realty,PHOENIXLTD.NS,equity,MIDCAP100
+PREMIERENE,Premier Energies,Capital Goods,PREMIERENE.NS,equity,MIDCAP100
+PRESTIGE,Prestige Estates,Realty,PRESTIGE.NS,equity,MIDCAP100
+RECLTD,REC,Financial Services,RECLTD.NS,equity,MIDCAP100
+RADICO,Radico Khaitan,FMCG,RADICO.NS,equity,MIDCAP100
+RVNL,Rail Vikas Nigam,Construction,RVNL.NS,equity,MIDCAP100
+SBICARD,SBI Card,Financial Services,SBICARD.NS,equity,MIDCAP100
+SRF,SRF,Chemicals,SRF.NS,equity,MIDCAP100
+SAIL,Steel Authority of India,Metals & Mining,SAIL.NS,equity,MIDCAP100
+SUPREMEIND,Supreme Industries,Capital Goods,SUPREMEIND.NS,equity,MIDCAP100
+SUZLON,Suzlon Energy,Capital Goods,SUZLON.NS,equity,MIDCAP100
+SWIGGY,Swiggy,Consumer Services,SWIGGY.NS,equity,MIDCAP100
+TATACOMM,Tata Communications,Telecommunication,TATACOMM.NS,equity,MIDCAP100
+TIINDIA,Tube Investments,Automobile,TIINDIA.NS,equity,MIDCAP100
+UPL,UPL,Chemicals,UPL.NS,equity,MIDCAP100
+UNITDSPR,United Spirits,FMCG,UNITDSPR.NS,equity,MIDCAP100
+VMM,Vishal Mega Mart,Consumer Services,VMM.NS,equity,MIDCAP100
+VOLTAS,Voltas,Consumer Durables,VOLTAS.NS,equity,MIDCAP100
+WAAREEENER,Waaree Energies,Capital Goods,WAAREEENER.NS,equity,MIDCAP100
+YESBANK,Yes Bank,Financial Services,YESBANK.NS,equity,MIDCAP100 BANKNIFTY

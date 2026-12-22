@@ -19,7 +19,7 @@ test("an alert that rings pops up, can be closed, and is marked as done", () => 
   expect(withNotes(desk, [note])!.rules[0]!.fired_at).toBe(note.at);
 });
 test("the day at a glance counts only known prices", () => {
-  const share = (symbol: string, sector: string): Instrument => ({ symbol, name: symbol, sector, kind: "equity", groups: [] });
+  const share = (symbol: string, sector: string): Instrument => ({ symbol, name: symbol, sector, kind: "equity", groups: [], priced: true });
   const quotes = { A: { change_pct: 2 }, B: { change_pct: -1 }, C: { change_pct: 0 } } as unknown as Record<string, Quote>;
   const o = overview([share("A", "IT"), share("B", "IT"), share("C", "Oil"), share("D", "Oil")], quotes)!;
   expect([o.rising, o.counted, o.mood]).toEqual([1, 3, "Leaning down"]);

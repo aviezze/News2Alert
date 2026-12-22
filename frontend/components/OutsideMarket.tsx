@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { GROUPS, type Group } from "@/lib/groups";
 import { priceTable, sensexChart, tableHeight } from "@/lib/outside";
 import { onlyOnNse } from "@/lib/people";
 import { useMarket } from "./MarketProvider";
@@ -13,7 +14,8 @@ import { ToneBoard } from "./ToneBoard";
 export function OutsideMarket() {
   const { instruments } = useMarket();
   const [view, setView] = useState("Prices");
-  const equities = instruments.filter((i) => i.kind === "equity").sort((a, b) => a.name.localeCompare(b.name));
+  const [group, setGroup] = useState<Group>("NIFTY50");
+  const equities = instruments.filter((i) => i.groups.includes(group)).sort((a, b) => a.name.localeCompare(b.name));
   const shares = equities.filter((i) => !onlyOnNse(i.symbol));
   const views = (
     <div className="flex" role="group" aria-label="View">
@@ -36,14 +38,19 @@ export function OutsideMarket() {
       {view === "News" ? <ToneBoard views={views} /> : (
         <section aria-labelledby="shares" className="mt-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="shares" className="text-2xl font-semibold">Nifty 50 shares</h2>
-            {views}
+            <h2 id="shares" className="text-2xl font-semibold">{GROUPS[group]} shares</h2>
+            <div className="flex flex-wrap gap-2">
+              <select aria-label="Which shares" value={group} onChange={(e) => setGroup(e.target.value as Group)} className="control">
+                {Object.entries(GROUPS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+              {views}
+            </div>
           </div>
           <p className="mt-1 text-soft">Closing prices on the Bombay exchange, from <TradingView path="markets/stocks-india/" />. They can be one or two trading days old.
             {equities.filter((i) => onlyOnNse(i.symbol)).map((i) => <span key={i.symbol}> <Link href={`/stock/${i.symbol}`} className="underline underline-offset-4">{i.name}</Link> is missing, because its shares trade only on the NSE.</span>)}
           </p>
           {shares.length > 0 && (
-            <OutsideFrame title="Closing prices of the Nifty 50 shares" what="prices" className="mt-4" height={tableHeight(shares.length)} src={priceTable(shares, location.origin)} />
+            <OutsideFrame key={group} title={`Closing prices of the ${GROUPS[group]} shares`} what="prices" className="mt-4" height={tableHeight(shares.length)} src={priceTable(GROUPS[group], shares, location.origin)} />
           )}
         </section>
       )}

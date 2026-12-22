@@ -62,6 +62,9 @@ test("the first account owns the site and sees prices", async ({ page }) => {
   await page.getByRole("button", { name: "I understand" }).click();
   await expect(page.getByRole("link", { name: "Backtest" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Nifty 50 shares" })).toBeVisible();
+  await page.goto("/stock/DMART"); // followed for news alone
+  await expect(page.locator("iframe[title*='Avenue Supermarts']")).toBeVisible();
+  await expect(page.getByText("Price data unavailable")).toHaveCount(0);
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Your site" })).toBeVisible();
 });
@@ -75,10 +78,13 @@ test("someone else sees the news and never a price or a signal", async ({ page }
   await page.getByRole("button", { name: "I understand" }).click();
   await expect(page.locator("iframe[title*='Closing prices']")).toHaveAttribute("src", /tradingview\.com.*BSE%3AM_M/);
   if (PICTURES) { await page.waitForTimeout(1200); await page.screenshot({ path: `${PICTURES}/market.png` }); }
+  await page.getByLabel("Which shares").selectOption("MIDCAP100");
+  await expect(page.getByRole("heading", { name: "Nifty Midcap 100 shares" })).toBeVisible();
+  await expect(page.locator("iframe[title*='Closing prices']")).toHaveAttribute("src", /BSE%3APAYTM/);
   await page.getByRole("button", { name: "News", exact: true }).click();
   await expect(page.getByRole("heading", { name: "What the news says" })).toBeVisible();
   for (const name of ["Signals", "Backtest"]) await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
-  for (const path of ["/", "/stock/INFY", "/alerts", "/news", "/brief", "/rumours", "/calendar", "/watchlist", "/status", "/about", "/account"]) {
+  for (const path of ["/", "/stock/INFY", "/stock/PAYTM", "/stock/GVT&D", "/alerts", "/news", "/brief", "/rumours", "/calendar", "/watchlist", "/status", "/about", "/account"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await page.waitForTimeout(300);

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from news2alert.market.clock import IST
-from news2alert.market.universe import tracked
+from news2alert.market.universe import priced
 from news2alert.models import Bar, Quality
 from news2alert.providers.demo import DemoProvider
 from news2alert.providers.demo_pack import Pack, choose_pack, load, save, simulate
@@ -93,13 +93,13 @@ async def test_history_is_cut_to_the_range(no_wait):
 
 
 def test_simulated_prices_cannot_pass_for_real_ones():
-    pack = simulate(tracked(), seed=7)
+    pack = simulate(priced(), seed=7)
     assert pack.kind == "simulated"
     assert all(
-        pack.prev_close[s] == 1000 for s in tracked() if s not in ("INDIA VIX",) and "NIFTY" not in s and s != "SENSEX"
+        pack.prev_close[s] == 1000 for s in priced() if s not in ("INDIA VIX",) and "NIFTY" not in s and s != "SENSEX"
     )
     assert len({b.ts for b in pack.bars}) == 375
-    assert simulate(tracked(), seed=7) == pack
+    assert simulate(priced(), seed=7) == pack
 
 
 def test_pack_round_trip(tmp_path):

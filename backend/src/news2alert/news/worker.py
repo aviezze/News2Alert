@@ -14,7 +14,7 @@ from ..bus import Bus
 from ..config import Settings
 from ..gemini import Gemini
 from ..market.clock import IST
-from ..market.universe import tracked
+from ..market.universe import priced
 from ..providers.demo_pack import choose_pack
 from ..storage import Storage
 from .bluesky import KEEP as POST_LIFE
@@ -325,7 +325,7 @@ async def run_news(
 
         async def simulate() -> None:
             """Follows the clock of the replay, so a headline appears at its minute of the replayed day."""
-            pack = await asyncio.to_thread(choose_pack, settings.demo_pack, Path(settings.recorded_dir), tracked())
+            pack = await asyncio.to_thread(choose_pack, settings.demo_pack, Path(settings.recorded_dir), priced())
             news, waiting, last = DemoNews(), list(pack.headlines), None
             next_filler: datetime | None = None
             while True:

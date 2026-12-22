@@ -19,9 +19,9 @@ export const sensexChart = frame("symbol-overview", {
 });
 
 /** `site`: where a click on a share leads, with the share in TradingView's spelling behind it. */
-export const priceTable = (shares: { symbol: string; name: string }[], site: string) => frame("market-quotes", {
+export const priceTable = (name: string, shares: { symbol: string; name: string }[], site: string) => frame("market-quotes", {
   ...LOOK, backgroundColor: GROUND, showSymbolLogo: false, largeChartUrl: `${site}/stock`,
-  symbolsGroups: [{ name: "Nifty 50", symbols: shares.map((s) => ({ name: chartSymbol(s.symbol), displayName: s.name })) }],
+  symbolsGroups: [{ name, symbols: shares.map((s) => ({ name: chartSymbol(s.symbol), displayName: s.name })) }],
 });
 export const tableHeight = (rows: number) => 56 + rows * 36;
 

@@ -6,7 +6,7 @@ import { OutsideChart } from "@/components/OutsideChart";
 import { dayCandles, fromChartSymbol, priceTable, sensexChart, tableHeight } from "@/lib/outside";
 
 const shares = [{ symbol: "M&M", name: "Mahindra & Mahindra" }, { symbol: "TCS", name: "Tata Consultancy Services" }, { symbol: "NIFTY 50", name: "Nifty 50", kind: "index" }, { symbol: "BSE", name: "BSE Ltd" }];
-vi.mock("@/components/MarketProvider", () => ({ useMarket: () => ({ instruments: shares.map((s) => ({ kind: "equity", ...s })), stories: {}, epoch: 1 }), getJson: async () => [] }));
+vi.mock("@/components/MarketProvider", () => ({ useMarket: () => ({ instruments: shares.map((s) => ({ kind: "equity", groups: "kind" in s ? [] : ["NIFTY50"], priced: true, ...s })), stories: {}, epoch: 1 }), getJson: async () => [] }));
 vi.mock("@/components/DeskProvider", () => ({ useDesk: () => ({ desk: null }) }));
 const { OutsideMarket } = await import("@/components/OutsideMarket");
 afterEach(cleanup);
@@ -14,7 +14,7 @@ afterEach(cleanup);
 const settings = (url: string) => JSON.parse(decodeURIComponent(url.split("#")[1]!));
 
 test("the outside table asks for the Bombay listing of each share, and leads back to this site", () => {
-  const asked = settings(priceTable(shares.slice(0, 2), "https://t.example"));
+  const asked = settings(priceTable("Nifty 50", shares.slice(0, 2), "https://t.example"));
   expect(asked.symbolsGroups[0].symbols).toEqual([{ name: "BSE:M_M", displayName: "Mahindra & Mahindra" }, { name: "BSE:TCS", displayName: "Tata Consultancy Services" }]);
   expect(asked.largeChartUrl).toBe("https://t.example/stock");
   expect(tableHeight(50)).toBeGreaterThan(50 * 36);
@@ -47,6 +47,6 @@ test("a frame from TradingView says what is coming until it is there", () => {
 });
 test("the site's own rule lets TradingView's frames in, and nobody else's", () => {
   const rule = readFileSync("../deploy/Caddyfile", "utf8").match(/frame-src ([^;]+);/)![1]!.split(" ");
-  for (const url of [sensexChart, dayCandles("TCS"), priceTable([], "https://t.example")]) expect(rule).toContain(new URL(url).origin);
+  for (const url of [sensexChart, dayCandles("TCS"), priceTable("Nifty 50", [], "https://t.example")]) expect(rule).toContain(new URL(url).origin);
   for (const allowed of rule) expect(allowed).toMatch(/^https:\/\/[a-z]+\.tradingview(-widget)?\.com$/);
 });

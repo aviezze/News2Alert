@@ -27,7 +27,7 @@ export function Board() {
   latest.current = quotes;
   const loaded = Object.keys(quotes).length > 0;
   const rows = useMemo(
-    () => sortBoard(instruments.filter((i) => i.kind === "equity" && (!mine || desk?.watchlist.includes(i.symbol))), latest.current, order),
+    () => sortBoard(instruments.filter((i) => i.kind === "equity" && i.priced && (!mine || desk?.watchlist.includes(i.symbol))), latest.current, order),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [instruments, order, tick, loaded, mine, desk],
   );

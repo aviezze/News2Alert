@@ -1,6 +1,6 @@
 # News2Alert
 
-News alerts for the Nifty 50. It reads headlines, exchange filings, RBI and SEBI notices and public posts, works out which company each one is really about and how much it matters, and tells people on the site and on Telegram when something important comes out.
+News alerts for 200 large and mid-sized companies on NSE and BSE: the Nifty 50, the Nifty Next 50 and the Nifty Midcap 100. It reads headlines, exchange filings, RBI and SEBI notices and public posts, works out which company each one is really about and how much it matters, and tells people on the site and on Telegram when something important comes out.
 
 ![The front page, with alerts from 22 December 2026](docs/front-page.png)
 
@@ -18,8 +18,8 @@ The owner sees more than everyone else:
 | Rumour tracker, calendar of results and dividends, morning and evening brief | Yes | Yes |
 | Questions about a share, answered from the stored news with sources | 10 a day | 10 a day |
 | Alerts and briefs on their own Telegram | Yes | Yes |
-| Prices and charts | TradingView's, from the last trading days | The app's own, of today |
-| Sudden moves, buy or sell signals, backtest, Lag Lab | No | Yes |
+| Prices and charts | TradingView's, from the last trading days | The app's own, of today, for the Nifty 50. TradingView's for the others |
+| Sudden moves, buy or sell signals, backtest, Lag Lab | No | Yes, for the Nifty 50 |
 
 This is because of the rules. NSE's prices may not be shown to the public without a licence, and SEBI does not let educational sites use the prices of the last 30 days to suggest what a named share will do. A live buy or sell signal does that.
 
@@ -92,6 +92,9 @@ For the owner:
 - **Gemini can misread a story,** and how often it does has not been measured. Its answers are checked before they are shown: an answer to a question needs a source, its numbers have to stand in that source, and advice is removed.
 - Gemini's free plan allows a limited number of requests a day, and Google does not publish the number. The site stops at 400, shared by everything. After that, word lists and fixed rules do the work until about 1:30 pm.
 - Gemini's free plan may not be used for people in the EEA, Switzerland and the UK, so with a key the site is not offered there.
+- **Prices and signals cover the Nifty 50 only.** Yahoo does not answer often enough for 200 shares, and the free server is too small.
+- A headline that says only "Tata Motors" is linked to neither of the two companies of that name, because it does not say which one is meant.
+- Filings come from the NSE, not from the BSE.
 - Rumours and filings are matched by rules on their wording. A match can be wrong, so each one links to both sides.
 - The calendar holds only dates that companies have filed with the NSE while the site was running or in the 60 days before.
 - Without email set up, a forgotten password can only be reset through Telegram or by the owner. On Render people sign in with Google and need no password.
@@ -105,8 +108,8 @@ For the owner:
 - Bluesky does not give follower counts in search results, so account age is used instead.
 - Without Gemini, "Infosys rises, TCS falls" gives both companies the same tone.
 - The tone models learned from US finance text. The Data sources page shows how often each is right, measured on your computer.
-- Index members are correct for 21 December 2026 and live in `market/instruments.csv`.
-- Google sign-in, email and the setup on a server of your own have not been tried with real accounts yet.
+- The lists of companies are those of NSE Indices on 22 December 2026 and live in `market/instruments.csv`. They change twice a year, and `news/aliases.csv` holds the names that headlines use.
+- Email and the setup on a server of your own have not been tried with real accounts yet.
 
 ## For development
 

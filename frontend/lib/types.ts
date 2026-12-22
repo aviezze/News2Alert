@@ -169,7 +169,7 @@ export interface ShareTone {
   newest: { title: string; url: string | null; label: string; published_at: string } | null;
 }
 
-export interface Instrument { symbol: string; name: string; sector: string; kind: "index" | "equity"; groups: string[] }
+export interface Instrument { symbol: string; name: string; sector: string; kind: "index" | "equity"; groups: string[]; priced: boolean }
 
 /** Time in milliseconds, price. */
 export type Point = [number, number];

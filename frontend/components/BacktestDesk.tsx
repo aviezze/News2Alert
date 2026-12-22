@@ -29,7 +29,7 @@ export function BacktestDesk() {
     return () => { current = false; clearTimeout(soon); };
   }, [symbol, years, chart, forecast, profile, epoch]);
   const { signals } = useSignals();
-  const shares = instruments.filter((i) => i.kind === "equity").sort((a, b) => a.name.localeCompare(b.name));
+  const shares = instruments.filter((i) => i.kind === "equity" && i.priced).sort((a, b) => a.name.localeCompare(b.name));
   const r = result === "none" ? null : result;
   const facts: [string, string, string][] = r ? [
     ["Gain or loss", `${signed(r.strategy_return)}%`, `${signed(r.hold_return)}%`],

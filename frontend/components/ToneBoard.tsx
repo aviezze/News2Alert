@@ -42,7 +42,7 @@ export function ToneBoard({ views }: { views?: React.ReactNode }) {
           {views}
         </div>
       </div>
-      <p className="mt-1 text-soft">Headlines and filings of the last two days, for each Nifty 50 share.</p>
+      <p className="mt-1 text-soft">Headlines and filings of the last two days, for each of the 200 shares.</p>
       <ToneRows only={mine ? desk?.watchlist : undefined} order={order} />
     </section>
   );

@@ -1,7 +1,7 @@
 import { sortBoard } from "@/lib/order";
 import type { Instrument, Quote } from "@/lib/types";
 
-const item = (symbol: string, sector: string): Instrument => ({ symbol, name: symbol, sector, kind: "equity", groups: [] });
+const item = (symbol: string, sector: string): Instrument => ({ symbol, name: symbol, sector, kind: "equity", groups: [], priced: true });
 const items = [item("B", "Power"), item("A", "FMCG"), item("C", "FMCG"), item("D", "Power")];
 const q = (change_pct: number) => ({ change_pct }) as Quote;
 const quotes = { A: q(-2), B: q(3), C: q(1) }; // D has no price

@@ -62,6 +62,7 @@ def test_dividends_splits_and_bonuses_come_with_the_exchanges_own_words():
             "Face value split (sub-division), from Rs 10 per share to Rs 2 per share",
         ),
         ("COALINDIA", "dividend", date(2026, 12, 24), "Interim dividend, Rs 5 per share"),
+        ("WIPRO", "bonus", date(2026, 12, 24), "Bonus 2:1"),
     ]
 
 

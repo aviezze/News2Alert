@@ -11,7 +11,7 @@ import structlog
 
 from .bus import Bus, Replay, WorkerStatus
 from .config import Settings
-from .market.universe import tracked
+from .market.universe import priced
 from .models import ProviderStatus, Update
 from .providers.base import PriceProvider
 from .providers.demo import DemoProvider
@@ -40,7 +40,7 @@ async def run(
     providers: Sequence[PriceProvider] | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> None:
-    symbols = tracked()
+    symbols = priced()
     providers = providers or build_providers(settings, symbols)
     replay = None
     if isinstance(providers[0], DemoProvider):

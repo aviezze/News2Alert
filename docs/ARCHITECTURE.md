@@ -99,6 +99,10 @@ An account works only when its address is proven: by Google, or by a code sent t
 - When an address is proven for the first time, a password set before (with Google) and a connected Telegram chat are removed, because somebody else may have set them.
 - Accounts from before 22 December 2026 have to be proven once.
 
+## Which shares
+
+`market/instruments.csv` lists 200 shares and five indices. `tracked()` is all of them: news, alerts, rumours, the calendar, briefs, questions and Telegram use it. `priced()` is the Nifty 50 and the indices: only these have the app's own prices, sudden moves and signals.
+
 ## How a story is read
 
 1. **Filing or news?** Paperwork is recognised by NSE's own subject line (`news/routine.py`) and hidden.

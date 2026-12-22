@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from datetime import datetime, timedelta
 from itertools import cycle
 
-from ..market.universe import INDICES, instruments, tracked
+from ..market.universe import INDICES, instruments, priced, tracked
 from .feeds import item_id
 from .link import link
 from .models import RawItem
@@ -16,13 +16,16 @@ KEEP = timedelta(hours=24)
 
 
 def searches() -> Iterator[str]:
-    """Every second search is about the market; the others go through the companies in turn."""
+    """The market, one of the Nifty 50, one of the other companies, and again."""
     indices = {i.symbol for i in INDICES}
     names = {i.symbol: i.name for i in instruments()}
-    market, companies = cycle(MARKET_WORDS), cycle([names[s] for s in tracked() if s not in indices])
+    large = [s for s in priced() if s not in indices]
+    market, companies = cycle(MARKET_WORDS), cycle([names[s] for s in large])
+    others = cycle([names[s] for s in tracked() if s not in indices and s not in large])
     while True:
         yield next(market)
         yield next(companies)
+        yield next(others)
 
 
 def _labels(holder: dict) -> set[str]:

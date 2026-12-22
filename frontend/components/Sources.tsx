@@ -25,7 +25,7 @@ export function Sources() {
   const facts: [string, string][] = [
     ["Connection to this page", linked ? "Connected" : "Lost"],
     ["Price service", status.worker_alive ? "Running" : "Stopped"],
-    ["Prices on screen", `${Object.keys(quotes).length} of ${instruments.length}`],
+    ["Prices on screen", `${Object.keys(quotes).length} of ${instruments.filter((i) => i.priced).length}`],
     ["Alert service", !status.radar ? "Stopped" : status.radar.learning ? `Learning, ${status.radar.learned} of ${status.radar.followed} shares` : `Watching ${status.radar.learned} of ${status.radar.followed} shares`],
     ["Holiday calendar", status.market.confirmed ? "Loaded for this year" : status.market.note],
   ];

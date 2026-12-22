@@ -31,7 +31,7 @@ from ..desk.site import Site
 from ..desk.store import DeskStore
 from ..gemini import Gemini
 from ..market.clock import IST, Session, phases
-from ..market.universe import INDICES, instruments, tracked
+from ..market.universe import INDICES, instruments, priced, tracked
 from ..models import Bar, Quote
 from ..news.dates import EventStore
 from ..news.memory import news_store
@@ -278,7 +278,9 @@ async def run_radar(
     symbols: list[str] | None = None,
 ) -> None:
     others = {i.symbol for i in INDICES} - {INDEX}
-    symbols = symbols or [s for s in tracked() if s not in others]
+    # News is followed for more shares than prices are.
+    heard_of = [s for s in symbols or tracked() if s not in others and s != INDEX]
+    symbols = symbols or [s for s in priced() if s not in others]
     async with (
         Storage.open(settings.database_url.get_secret_value(), settings.namespace) as storage,
         Bus.open(settings.redis_url.get_secret_value(), settings.namespace) as bus,
@@ -373,7 +375,7 @@ async def run_radar(
 
         async def watch_stories() -> None:
             """News alerts need no prices, so they run day and night."""
-            shares = [s for s in symbols if s != INDEX]
+            shares = heard_of
             rings_within, seen, unread = AT_FIRST, None, False
             wait = GEMINI_READS_WITHIN if settings.gemini_api_key.get_secret_value() else timedelta(0)
             while True:
@@ -427,7 +429,7 @@ async def run_radar(
                 if part is None or await briefs.has(day, part):
                     continue
                 start = since(part, moment)
-                about = await news.by_symbol([s for s in symbols if s != INDEX], start)
+                about = await news.by_symbol(heard_of, start)
                 about = {s: [i for i in items if i.label.casefold() not in hidden] for s, items in about.items()}
                 told = [r for r in await rumours.recent(start) if r.reports[0].label.casefold() not in hidden]
                 brief = build(
@@ -494,7 +496,7 @@ async def run_radar(
         async def watch_replay() -> None:
             """Demo: the clock is the replay's, and when the day starts again so do the alerts."""
             nonlocal learning
-            pack = await asyncio.to_thread(choose_pack, settings.demo_pack, Path(settings.recorded_dir), tracked())
+            pack = await asyncio.to_thread(choose_pack, settings.demo_pack, Path(settings.recorded_dir), priced())
             if pack.past:
                 for symbol in set(symbols) & set(pack.past):
                     radar.add(symbol, past_of(pack, symbol))

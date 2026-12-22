@@ -14,7 +14,7 @@ from news2alert.api import create_app
 from news2alert.bus import Bus, Replay, WorkerStatus
 from news2alert.config import Settings
 from news2alert.market.clock import IST
-from news2alert.market.universe import tracked
+from news2alert.market.universe import priced
 from news2alert.models import ProviderStatus, Quality, Update
 from news2alert.storage import Storage
 
@@ -107,7 +107,7 @@ async def test_rest_quotes_match_the_socket(system):
     await system.bus.publish(Update(quotes=[make_quote(price=100, minute=8)]))
     body = (await system.http.get("/api/quotes")).json()
     assert [q["symbol"] for q in body["quotes"]] == ["TCS"]
-    assert len(body["status"]["unavailable"]) == len(tracked()) - 1
+    assert len(body["status"]["unavailable"]) == len(priced()) - 1
 
 
 async def test_sparkline_stops_at_the_replay_clock(database_url, redis_url):
@@ -177,8 +177,15 @@ async def test_too_many_requests_are_refused_but_health_is_not(database_url, red
 
 async def test_instruments_have_names_and_sectors(system):
     rows = (await system.http.get("/api/instruments")).json()
-    assert len(rows) == 55
-    assert rows[0] == {"symbol": "NIFTY 50", "name": "Nifty 50", "sector": "Index", "kind": "index", "groups": []}
+    assert len(rows) == 205 and sum(r["priced"] for r in rows) == 55
+    assert rows[0] == {
+        "symbol": "NIFTY 50",
+        "name": "Nifty 50",
+        "sector": "Index",
+        "kind": "index",
+        "groups": [],
+        "priced": True,
+    }
 
 
 async def test_market_clock_uses_ist(system):

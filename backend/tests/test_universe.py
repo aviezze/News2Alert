@@ -1,4 +1,4 @@
-from news2alert.market.universe import INDICES, instruments, members, tracked, yahoo_symbol
+from news2alert.market.universe import INDICES, instruments, look_up, members, priced, tracked, yahoo_symbol
 
 
 def test_index_membership_counts():
@@ -25,10 +25,20 @@ def test_home_page_indices():
     assert [i.symbol for i in INDICES] == ["NIFTY 50", "SENSEX", "BANK NIFTY", "NIFTY IT", "INDIA VIX"]
 
 
-def test_tracked_set_is_indices_then_nifty_without_repeats():
-    symbols = tracked()
-    assert len(symbols) == len(set(symbols)) == 55
-    assert symbols[0] == "NIFTY 50"
+def test_news_is_followed_for_200_shares_and_prices_for_50():
+    assert len(members("NEXT50")) == 50 and len(members("MIDCAP100")) == 100
+    assert len(tracked()) == len(set(tracked())) == 205
+    assert len(priced()) == len(set(priced())) == 55
+    assert tracked()[:55] == priced() and tracked()[0] == "NIFTY 50"
+
+
+def test_people_find_a_share_by_what_they_type():
+    typed = {"dmart": "DMART", "Paytm": "PAYTM", "vedanta": "VEDL", "wipro": "WIPRO", "Nykaa": "NYKAA",
+             "siemens": "SIEMENS",
+             "bank of india": "BANKINDIA", "zomato": "ETERNAL", "lic": "LICI", "hal": "HAL",
+             "policybazaar": "POLICYBZR"}  # fmt: skip
+    assert {w: getattr(look_up(w), "symbol", None) for w in typed} == typed
+    assert look_up("adani") is None and look_up("tata") is None  # several fit
 
 
 def test_symbols_are_unique_and_complete():

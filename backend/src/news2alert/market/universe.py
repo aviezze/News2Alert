@@ -34,8 +34,21 @@ def yahoo_symbol(symbol: str) -> str:
     return _BY_SYMBOL[symbol].yahoo
 
 
+FOLLOWED = ("NIFTY50", "NEXT50", "MIDCAP100")
+
+
+@lru_cache(maxsize=1)
+def _tracked() -> tuple[str, ...]:
+    return tuple(i.symbol for i in (*INDICES, *(m for group in FOLLOWED for m in members(group))))
+
+
 def tracked() -> list[str]:
-    """What the price feed follows: the indices of the home page, then the Nifty 50."""
+    """Everything whose news is followed: the indices, the Nifty 50, the Nifty Next 50 and the Nifty Midcap 100."""
+    return list(_tracked())
+
+
+def priced() -> list[str]:
+    """What the price feed and the signals follow. Yahoo does not answer often enough for all 200 shares."""
     return [i.symbol for i in INDICES] + [i.symbol for i in members("NIFTY50")]
 
 
@@ -45,6 +58,10 @@ def look_up(words: str) -> Instrument | None:
     if not typed:
         return None
     shares = [_BY_SYMBOL[s] for s in tracked() if _BY_SYMBOL[s].kind == "equity"]
+    from ..news.link import company  # it needs this module first
+
+    if named := company(words) or company(words.upper()):  # a nickname, such as Zomato or LIC
+        return _BY_SYMBOL[named]
     for fits in (
         lambda i: i.symbol.casefold() == typed,
         lambda i: i.name.casefold() == typed,

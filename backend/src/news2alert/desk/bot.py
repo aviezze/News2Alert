@@ -186,7 +186,10 @@ class Bot:
     async def add(self, account: int, words: str) -> str:
         share = look_up(words)
         if share is None:
-            return f"I do not follow “{words[:40]}”. I follow the Nifty 50 shares. Try a symbol such as TCS."
+            return (
+                f"I do not follow “{words[:40]}”. I follow the Nifty 50, the Nifty Next 50 and the Nifty Midcap 100. "
+                "Try a symbol such as TCS."
+            )
         await self.desks.change(
             lambda d: d.watchlist.append(share.symbol) if share.symbol not in d.watchlist else None, account
         )

@@ -30,7 +30,7 @@ from .desk.store import DeskStore
 from .freshness import is_showable
 from .gemini import Gemini
 from .market.clock import IST, MarketStatus, Session, market_status, phases
-from .market.universe import instruments, tracked
+from .market.universe import instruments, priced, tracked
 from .models import ProviderStatus, Quote, Update
 from .news.dates import FAR, Event, EventStore
 from .news.flows import Flow
@@ -202,7 +202,7 @@ class Service:
             worker_alive=worker is not None,
             providers=worker.providers if worker else [],
             replay=worker.replay if worker else None,
-            unavailable={s: known[s].event_time if s in known else None for s in tracked() if s not in visible},
+            unavailable={s: known[s].event_time if s in known else None for s in priced() if s not in visible},
             news=await self.bus.news_status(),
             radar=await self.bus.radar_status(),
         )
@@ -329,7 +329,7 @@ class Service:
             worker_alive=False,
             providers=[],
             replay=None,
-            unavailable=dict.fromkeys(tracked()),
+            unavailable=dict.fromkeys(priced()),
         )
 
 
@@ -912,6 +912,8 @@ def create_app(
         check(new.symbol)
         if not full and new.kind not in FOR_VISITORS:
             raise HTTPException(403, "Only the owner of this site can set alerts on prices.")
+        if not new.kind.startswith("news") and new.symbol not in priced():
+            raise HTTPException(400, "Prices are followed for the Nifty 50 only. Choose an alert on news.")
         rule = Rule(**new.model_dump(), id=uuid4().hex[:12], created_at=now())
 
         def add(d) -> None:
@@ -970,7 +972,7 @@ def create_app(
         shares = (
             [check(symbol)]
             if symbol
-            else [i.symbol for i in instruments() if i.kind == "equity" and i.symbol in tracked()]
+            else [i.symbol for i in instruments() if i.kind == "equity" and i.symbol in priced()]
         )
         stories = await service().news.by_symbol(shares, until - timedelta(days=60))
         found = []
@@ -984,7 +986,8 @@ def create_app(
     async def who_was_first() -> lab.FirstReports:
         until = await service().moment()
         since = until - timedelta(days=60)
-        stories = await service().news.by_symbol([i.symbol for i in instruments() if i.kind == "equity"], since)
+        indices = {i.symbol for i in instruments() if i.kind == "index"}
+        stories = await service().news.by_symbol([s for s in priced() if s not in indices], since)
         bars = {s: await service().storage.bar_rows(s, "15m", since, until) for s in stories}
         return await asyncio.to_thread(lab.first_reports, stories, bars)
 
@@ -1031,10 +1034,17 @@ def create_app(
 
     @app.get("/api/instruments")
     async def list_instruments():
-        order = {symbol: i for i, symbol in enumerate(tracked())}
+        order, with_prices = {symbol: i for i, symbol in enumerate(tracked())}, set(priced())
         rows = sorted((i for i in instruments() if i.symbol in order), key=lambda i: order[i.symbol])
         return [
-            {"symbol": i.symbol, "name": i.name, "sector": i.sector, "kind": i.kind, "groups": sorted(i.groups)}
+            {
+                "symbol": i.symbol,
+                "name": i.name,
+                "sector": i.sector,
+                "kind": i.kind,
+                "groups": sorted(i.groups),
+                "priced": i.symbol in with_prices,
+            }
             for i in rows
         ]
 

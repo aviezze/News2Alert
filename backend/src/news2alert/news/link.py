@@ -78,10 +78,16 @@ def _match(words: list[str], start: int) -> tuple[Alias, int] | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def _tags() -> frozenset[str]:
+    """What counts behind a # or $. BSE and MCX are exchanges as well as shares, OIL and IDEA also ordinary words."""
+    return frozenset(tracked()) - {"BSE", "MCX", "OIL", "IDEA"}
+
+
 def link(text: str, social: bool = False) -> Links:
     words = _words(text)
     trading = bool(TRADING.search(text))
-    tagged = {s for s in tracked() if s != "BSE"}
+    tagged = _tags()
     found: dict[str, None] = {}
     i = 0
     while i < len(words):

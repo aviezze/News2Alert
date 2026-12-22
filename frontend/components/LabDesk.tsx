@@ -25,7 +25,7 @@ export function LabDesk() {
     void getJson<Row[]>(`/api/lab${symbol ? `?symbol=${encodeURIComponent(symbol)}` : ""}`).then((r) => { if (current) setRows(r ?? []); });
     return () => { current = false; };
   }, [symbol, epoch]);
-  const shares = instruments.filter((i) => i.kind === "equity").sort((a, b) => a.name.localeCompare(b.name));
+  const shares = instruments.filter((i) => i.kind === "equity" && i.priced).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <div className="wrap mt-4">
       <h1 className="text-3xl font-semibold">Lag Lab</h1>

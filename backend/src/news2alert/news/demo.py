@@ -3,7 +3,7 @@
 import random
 from datetime import datetime
 
-from ..market.universe import INDICES, instruments, tracked
+from ..market.universe import INDICES, instruments, priced
 from ..providers.demo_pack import Headline
 from .feeds import item_id
 from .models import RawItem
@@ -34,7 +34,7 @@ class DemoNews:
     def __init__(self, seed: int = 7):
         self._random = random.Random(seed)
         skip = {i.symbol for i in INDICES}
-        self._names = {i.symbol: i.name for i in instruments() if i.symbol in set(tracked()) - skip}
+        self._names = {i.symbol: i.name for i in instruments() if i.symbol in set(priced()) - skip}
 
     def next(self, now: datetime) -> RawItem:
         if self._random.random() < 0.15:

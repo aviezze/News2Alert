@@ -20,7 +20,7 @@ from .desk.accounts import OWNER, Accounts
 from .desk.bot import run_bot_forever
 from .desk.site import Site
 from .market.clock import IST, market_status
-from .market.universe import tracked
+from .market.universe import priced
 from .models import Quality
 from .news.bluesky import SEARCH, parse_posts
 from .news.feeds import SOURCES, FeedSpec, extra_feeds, parse_feed
@@ -177,7 +177,7 @@ async def record(provider, folder: Path, now: datetime) -> Path:
     if market_status(now).is_open:
         raise SystemExit("Record after the market closes, so the file holds a whole day.")
     try:
-        update = await provider.snapshot(tracked())
+        update = await provider.snapshot(priced())
     except ProviderError as error:
         raise SystemExit(f"Could not record: {error}") from error
     day = max((b.ts.astimezone(IST).date() for b in update.bars), default=None)

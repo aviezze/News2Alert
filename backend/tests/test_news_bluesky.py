@@ -63,9 +63,9 @@ def test_an_unexpected_answer_is_an_error(answer):
 
 def test_searches_return_to_the_market_often_and_reach_every_company():
     order = searches()
-    first = [next(order) for _ in range(200)]
+    first = [next(order) for _ in range(300)]
     assert first.count("nifty") >= 20
-    assert "Infosys" in first
+    assert "Infosys" in first and "Wipro" in first
     assert "State Bank of India" in first
 
 

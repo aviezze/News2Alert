@@ -34,6 +34,7 @@ export function Stock({ symbol }: { symbol: string }) {
   const about = instruments.find((i) => i.symbol === symbol);
   const { owner } = useMe();
   const index = about?.kind === "index";
+  const own = owner && about?.priced !== false; // the other shares have TradingView's chart for everyone
   const loading = useNews(index ? "market=true&limit=100" : `symbol=${encodeURIComponent(symbol)}&limit=100`);
   const stories = useMemo(() => pick(news, index ? { market: true } : { symbol }), [news, symbol, index]);
   const details = useDetails(symbol, stories.length, !index);
@@ -44,7 +45,7 @@ export function Stock({ symbol }: { symbol: string }) {
     return (
       <div className="wrap mt-8">
         <h1 className="text-3xl font-semibold">News2Alert does not follow “{symbol}”</h1>
-        <p className="mt-2 text-soft">It follows the Nifty 50 and five indices. <Link href="/" className="text-ink underline">See them all</Link></p>
+        <p className="mt-2 text-soft">It follows the 200 shares of the Nifty 50, the Nifty Next 50 and the Nifty Midcap 100, and five indices. <Link href="/" className="text-ink underline">Go to the Market page</Link></p>
       </div>
     );
   }
@@ -65,7 +66,7 @@ export function Stock({ symbol }: { symbol: string }) {
           {about && !index && <WatchButton symbol={symbol} />}
         </div>
         {about && !index && <p className="mt-0.5 text-soft">{symbol}, {about.sector}</p>}
-        {!owner ? null : quote ? (
+        {!own ? null : quote ? (
           <>
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <p className="text-[clamp(2.5rem,4.5vw,3.5rem)] leading-none font-semibold">{!index && "₹"}{formatPrice(quote.price)}</p>
@@ -77,7 +78,7 @@ export function Stock({ symbol }: { symbol: string }) {
       </section>
 
       <div className="wrap mt-8 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {!owner ? (
+        {!own ? (
           <section aria-label="Chart" className="min-w-0 self-start">
             {about && !index && <OutsideChart symbol={symbol} name={about.name} />}
             <h2 className="mt-10 mb-1 text-2xl font-semibold">Alerts this week</h2>
@@ -113,7 +114,7 @@ export function Stock({ symbol }: { symbol: string }) {
             <div className="mt-4 space-y-5">
               <ToneBar name="News and filings" tone={details.news_tone} />
               <ToneBar name="Public posts" tone={details.social_tone} />
-              {owner && <ActivityNote activity={details.activity} />}
+              {own && <ActivityNote activity={details.activity} />}
               <p className="text-sm text-soft">This describes how recent headlines and posts read. It is not a view on the share.</p>
             </div>
           )}

@@ -21,7 +21,7 @@ from .. import turns
 from ..bus import Bus
 from ..config import Settings
 from ..market.clock import IST
-from ..market.universe import INDICES, tracked
+from ..market.universe import INDICES, priced
 from ..models import Bar, Quality, Quote, Update
 from ..news.memory import news_store
 from ..news.models import NewsItem
@@ -242,7 +242,7 @@ async def run_signals(
     sleep: Callable[[float], Awaitable] = asyncio.sleep,
 ) -> None:
     others = {i.symbol for i in INDICES} - {INDEX}
-    symbols = symbols or [s for s in tracked() if s not in others]
+    symbols = symbols or [s for s in priced() if s not in others]
     async with (
         Storage.open(settings.database_url.get_secret_value(), settings.namespace) as storage,
         Bus.open(settings.redis_url.get_secret_value(), settings.namespace) as bus,

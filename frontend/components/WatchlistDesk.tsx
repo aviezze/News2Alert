@@ -34,9 +34,10 @@ export function WatchlistDesk() {
       </div>
       {mine.length === 0 ? <p className="mt-4 text-soft">Add the shares you care about, and they will be together here.</p> : !owner ? <ToneRows only={desk.watchlist} /> : (
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
-          {mine.map((i) => <Tile key={i.symbol} item={i} quote={quotes[i.symbol]} line={lines[i.symbol]} lastKnown={status?.unavailable[i.symbol]} from={day?.from ?? 0} to={day?.to ?? 1} />)}
+          {mine.filter((i) => i.priced).map((i) => <Tile key={i.symbol} item={i} quote={quotes[i.symbol]} line={lines[i.symbol]} lastKnown={status?.unavailable[i.symbol]} from={day?.from ?? 0} to={day?.to ?? 1} />)}
         </ul>
       )}
+      {owner && mine.some((i) => !i.priced) && <ToneRows only={mine.filter((i) => !i.priced).map((i) => i.symbol)} />}
 
       <div className="mt-12 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="mine" className="min-w-0">
@@ -70,8 +71,9 @@ function NewAlert({ shares, first }: { shares: Instrument[]; first?: string }) {
   const { save } = useDesk();
   const [symbol, setSymbol] = useState(first ?? shares[0]!.symbol);
   const { owner } = useMe();
-  const kinds = Object.entries(KINDS).filter(([k]) => owner || k.startsWith("news"));
-  const [kind, setKind] = useState<RuleKind>(owner ? "price_above" : "news_bad");
+  const kinds = Object.entries(KINDS).filter(([k]) => (owner && shares.find((i) => i.symbol === symbol)?.priced) || k.startsWith("news"));
+  const [chosen, setKind] = useState<RuleKind>(owner ? "price_above" : "news_bad");
+  const kind = kinds.some(([k]) => k === chosen) ? chosen : "news_bad";
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const unit = KINDS[kind].unit;
