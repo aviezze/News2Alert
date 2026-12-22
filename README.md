@@ -93,6 +93,7 @@ For the owner:
 - Gemini's free plan allows a limited number of requests a day, and Google does not publish the number. The site stops at 400, shared by everything. After that, word lists and fixed rules do the work until about 1:30 pm.
 - Gemini's free plan may not be used for people in the EEA, Switzerland and the UK, so with a key the site is not offered there.
 - **Prices and signals cover the Nifty 50 only.** Yahoo does not answer often enough for 200 shares, and the free server is too small.
+- "More stories than usual" can only be told after four trading days, because before that there is nothing to compare with. This counts for a new copy, and here for the 150 companies that joined on 23 December 2026.
 - A headline that says only "Tata Motors" is linked to neither of the two companies of that name, because it does not say which one is meant.
 - Filings come from the NSE, not from the BSE.
 - Rumours and filings are matched by rules on their wording. A match can be wrong, so each one links to both sides.

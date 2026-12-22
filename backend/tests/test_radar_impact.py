@@ -1,7 +1,7 @@
 """The impact rating decides which stories become alerts. The wording decides only while Gemini has not read a story."""
 
 import asyncio
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import OPEN_AT, make_news
@@ -11,7 +11,7 @@ from news2alert.config import Settings
 from news2alert.news.models import NewsItem, Reading
 from news2alert.news.store import NewsStore
 from news2alert.radar.news import causes, read_news
-from news2alert.radar.stories import find_stories
+from news2alert.radar.stories import StoryStore, find_stories
 from news2alert.radar.worker import run_radar
 
 NOW = OPEN_AT + timedelta(hours=1)
@@ -81,3 +81,32 @@ async def test_when_gemini_never_answers_the_alert_still_comes(database_url, red
         assert (await asyncio.wait_for(first, 5)).stories[0].id == "TCS:a"
         job.cancel()
         await asyncio.gather(job, return_exceptions=True)
+
+
+async def test_nothing_is_called_unusual_before_there_is_news_to_compare_with(database_url, redis_url):
+    """The Nifty Next 50 and the Nifty Midcap 100 joined later, so the site cannot know yet how often they are in the news."""
+    moment = datetime(2026, 12, 23, 9, 0, tzinfo=UTC)
+
+    def told(symbol: str, id: str, ago: timedelta):
+        return make_news(
+            id, title=f"Something about {id}", symbols=(symbol,), published_at=moment - ago, seen_at=moment - ago
+        )
+
+    async with running(database_url, redis_url) as system:
+        await NewsStore(system.storage).save(
+            [told("TCS", "long ago", timedelta(days=9))]
+            + [told(s, f"{s} {n}", timedelta(minutes=10 * n)) for s in ("TCS", "PAYTM") for n in range(1, 5)]
+        )
+        settings = Settings(_env_file=None, database_url=database_url, redis_url=redis_url)
+
+        async def busy(now: datetime) -> set[str]:
+            await system.storage.pool.execute("DELETE FROM real.stories")
+            job = asyncio.create_task(run_radar(settings, None, now=lambda: now, every=0.05, symbols=["TCS", "PAYTM"]))
+            await asyncio.sleep(0.6)
+            job.cancel()
+            await asyncio.gather(job, return_exceptions=True)
+            return {s.symbol for s in await StoryStore(system.storage).recent(now - timedelta(days=1))}
+
+        assert await busy(moment) == {"TCS"}
+        await system.storage.pool.execute("UPDATE real.done SET at = at - interval '9 days'")
+        assert await busy(moment) == {"TCS", "PAYTM"}  # nine days later it knows

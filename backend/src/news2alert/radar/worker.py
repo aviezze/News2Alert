@@ -31,7 +31,7 @@ from ..desk.site import Site
 from ..desk.store import DeskStore
 from ..gemini import Gemini
 from ..market.clock import IST, Session, phases
-from ..market.universe import INDICES, instruments, priced, tracked
+from ..market.universe import INDICES, instruments, members, priced, tracked
 from ..models import Bar, Quote
 from ..news.dates import EventStore
 from ..news.memory import news_store
@@ -378,6 +378,10 @@ async def run_radar(
             shares = heard_of
             rings_within, seen, unread = AT_FIRST, None, False
             wait = GEMINI_READS_WITHIN if settings.gemini_api_key.get_secret_value() else timedelta(0)
+            # The other 150 shares joined later. Before that day nobody counted their stories, so nothing is usual yet.
+            await news.mark_done("150 more shares", now())
+            joined = await news.done_at("150 more shares")
+            large = {i.symbol for i in members("NIFTY50")}
             while True:
                 if slow and seen == news.changes and not unread:  # nothing new to look at
                     await asyncio.sleep(5)
@@ -395,7 +399,8 @@ async def run_radar(
                     for symbol, items in about.items():  # noqa: B023 - used at once
                         turns.after_pages()
                         stamps = [n.published_at for n in items if not n.promo]
-                        counts = usual_counts(stamps, moment, first)  # noqa: B023
+                        since = first if symbol in large else max(first, joined)  # noqa: B023
+                        counts = usual_counts(stamps, moment, since)  # noqa: B023
                         before = [s for s in known if s.symbol == symbol]  # noqa: B023
                         found += find_stories(symbol, items, moment, counts, before, wait)  # noqa: B023
                     for symbol in shares:
