@@ -21,6 +21,8 @@ test("a news alert pops up only for those who want it", () => {
   expect(wants(null, story)).toBe(false);
 });
 test("a news alert that arrives is kept, shown and can be closed", () => {
+  expect(initial.storiesLoaded).toBe(false); // the page must not say "no alerts" before it has asked
+  expect(reduce(initial, { type: "stories", stories: [] }).storiesLoaded).toBe(true);
   const next = reduce(initial, { type: "shocks", items: [], alert: false, stories: [story] });
   expect(next.told).toEqual([story]);
   const closed = reduce(next, { type: "dismiss", id: story.id });

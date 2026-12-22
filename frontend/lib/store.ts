@@ -7,6 +7,7 @@ export interface State {
   news: Record<string, NewsItem>;
   shocks: Record<string, Shock>;
   stories: Record<string, Story>;
+  storiesLoaded: boolean; // before that, nobody can say that there are none
   told: Story[]; // news alerts that have just arrived, newest last
   notes: Note[]; // the reader's own alerts that are on screen
   ringing: Shock[]; // pop-ups on screen, newest last
@@ -19,7 +20,7 @@ export type Action =
   | { type: "dismiss"; id: string }
   | { type: "withdraw" };
 
-export const initial: State = { status: null, quotes: {}, lines: {}, news: {}, shocks: {}, ringing: [], notes: [], stories: {}, told: [] };
+export const initial: State = { status: null, quotes: {}, lines: {}, news: {}, shocks: {}, ringing: [], notes: [], stories: {}, storiesLoaded: false, told: [] };
 
 const MOST_NEWS = 600;
 const MOST_RINGING = 3;
@@ -82,7 +83,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, ringing: state.ringing.filter((s) => s.id !== action.id), notes: state.notes.filter((n) => n.id !== action.id), told: state.told.filter((s) => s.id !== action.id) };
 
     case "stories":
-      return { ...state, stories: { ...state.stories, ...Object.fromEntries(action.stories.map((s) => [s.id, s])) } };
+      return { ...state, storiesLoaded: true, stories: { ...state.stories, ...Object.fromEntries(action.stories.map((s) => [s.id, s])) } };
 
     case "news": {
       const news = { ...state.news };

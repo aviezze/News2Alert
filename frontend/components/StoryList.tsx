@@ -9,10 +9,10 @@ import { useMarket } from "./MarketProvider";
 import { SeverityMark } from "./SeverityMark";
 
 export function StoryList({ symbol, most }: { symbol?: string; most?: number }) {
-  const { stories, instruments, epoch } = useMarket();
+  const { stories, storiesLoaded, instruments } = useMarket();
   const names = Object.fromEntries(instruments.map((i) => [i.symbol, i.name]));
   const all = Object.values(stories).filter((s) => !symbol || s.symbol === symbol).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-  if (all.length === 0) return <p className="panel px-4 py-6">{epoch === 0 ? "Getting alerts." : symbol ? "None this week." : "No alerts this week yet. New ones appear here by themselves."}</p>;
+  if (all.length === 0) return <p className="panel px-4 py-6">{!storiesLoaded ? "Getting alerts." : symbol ? "None this week." : "No alerts this week yet. New ones appear here by themselves."}</p>;
   return <Stories stories={all.slice(0, most)} names={symbol ? {} : names} linked />;
 }
 
