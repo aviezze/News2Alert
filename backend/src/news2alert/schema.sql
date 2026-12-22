@@ -155,6 +155,9 @@ CREATE TABLE IF NOT EXISTS $ns.briefs (
 -- Requests to Gemini, by its own day. It is counted here because a free host forgets everything else when it restarts.
 CREATE TABLE IF NOT EXISTS $ns.gemini_use (day date PRIMARY KEY, used integer NOT NULL);
 
+-- What happened once in the life of this database: old filings were sorted, or more shares were added.
+CREATE TABLE IF NOT EXISTS $ns.done (what text PRIMARY KEY, at timestamptz NOT NULL);
+
 -- What the signals learned today, for a free host that starts again often. Only the newest is kept.
 CREATE TABLE IF NOT EXISTS $ns.lessons (day date PRIMARY KEY, value bytea NOT NULL);
 -- Its past days and quarter-hours, for the same reason.

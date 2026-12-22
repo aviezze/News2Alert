@@ -43,6 +43,7 @@ RECONNECT = 5
 COMPARE = timedelta(hours=48)
 RESCORE = timedelta(days=3)
 LOOK_BACK = timedelta(days=60)
+PAGE_OF_FILINGS = 500
 RETRY_MODELS = 600
 WEAKER = {"news": {"words", "small"}, "social": {"words", "small"}}
 KINDS = {"news": ("news", "filing", "official"), "social": ("social",)}
@@ -143,10 +144,15 @@ class NewsDesk:
             await self.events.save([e for i in items if i.kind == "filing" for e in from_filing(i)])
 
     async def look_back(self) -> None:
-        """Filings stored by a version without the filter or the calendar."""
-        since = datetime.now(UTC) - LOOK_BACK
-        await self.store.sort_out(since)
-        await self.note_dates(await self.store.find(kind="filing", since=since, limit=5000, routine=True))
+        """Once for each database: filings stored by a version without the filter or the calendar."""
+        if await self.store.done_at("look back"):
+            return
+        at, id = datetime.now(UTC) - LOOK_BACK, ""
+        while filings := await self.store.filings(at, id, PAGE_OF_FILINGS):
+            await self.store.sort_out(filings)
+            await self.note_dates(filings)
+            at, id = filings[-1].published_at, filings[-1].id
+        await self.store.mark_done("look back", datetime.now(UTC))
 
     async def read(self, found: dict[str, dict[str, Reading | None]]) -> None:
         """Puts what Gemini found on the stories. None: the story is not about that share, so the link goes."""

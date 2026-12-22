@@ -6,10 +6,12 @@ import pytest
 from conftest import OPEN_AT, make_news
 from test_api import running
 
+from news2alert.news.dates import EventStore
 from news2alert.news.feeds import SOURCES, parse_feed
 from news2alert.news.memory import NewsInMemory
 from news2alert.news.routine import routine
 from news2alert.news.store import NewsStore
+from news2alert.news.worker import NewsDesk
 
 PAPERWORK = [
     ("Hindalco Industries: Trading Window-XBRL. Closure of Trading Window", "Trading window"),
@@ -88,12 +90,32 @@ async def test_the_list_leaves_paperwork_out_unless_asked(database_url, redis_ur
         assert await ids() == {"b"} and await ids("&routine=true") == {"a", "b"}
 
 
-async def test_filings_from_before_the_filter_are_sorted_once(database_url, redis_url):
+async def test_filings_from_an_older_version_are_sorted_once_and_page_by_page(database_url, redis_url, monkeypatch):
+    monkeypatch.setattr("news2alert.news.worker.PAGE_OF_FILINGS", 2)
+    now = datetime.now(UTC)
+    day = (now + timedelta(days=20)).date()
+
+    def old(id, title, days, **kw):
+        return make_news(id, **(dict(kind="filing", title=title, published_at=now - timedelta(days=days)) | kw))
+
     async with running(database_url, redis_url) as system:
-        store = NewsStore(system.storage)
-        old = make_news("a", kind="filing", title="Hindalco Industries: Loss of Share Certificates")
-        talk = make_news("b", kind="news", title="Trading window closes")
-        await store.save([old, talk])
-        assert await store.sort_out(OPEN_AT.replace(day=1)) == 1
-        kept = {n.id: n.routine for n in await store.find(routine=True)}
-        assert kept == {"a": "Share certificates", "b": ""}
+        desk = NewsDesk()
+        desk.store, desk.events = NewsStore(system.storage), EventStore(system.storage)
+        meets = "TCS: Board Meeting Intimation. Board Meeting to be held on {} to consider the financial results"
+        await desk.store.save([
+            old("a", "Hindalco Industries: Loss of Share Certificates", 3),
+            old("b", "Trading window closes", 3, kind="news"),
+            old("c", meets.format(f"{day:%d-%b-%Y}") + ". The meeting has been re-scheduled", 4),  # newer than d
+            old("d", meets.format(f"{day - timedelta(days=5):%d-%b-%Y}"), 9),
+            *(old(f"e{n}", f"Axis Bank: ESOP/ESOS/ESPS. Allotment of {n} Shares", 5) for n in range(4)),  # one moment
+        ])  # fmt: skip
+        await desk.look_back()
+        kept = {n.id: n.routine for n in await desk.store.find(routine=True)}
+        assert kept == {"a": "Share certificates", "b": "", "c": "", "d": ""} | {
+            f"e{n}": "Employee shares" for n in range(4)
+        }
+        assert [e.day for e in await desk.events.between(now.date(), day)] == [day]
+
+        await desk.store.save([old("late", "Trent: Loss of Share Certificates", 2)])
+        await desk.look_back()  # a restart must not read everything again
+        assert {n.id: n.routine for n in await desk.store.find(routine=True)}["late"] == ""

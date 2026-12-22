@@ -17,6 +17,7 @@ class NewsStore:
 
     def __init__(self, storage: Storage):
         self._pool, self._table = storage.pool, f"{storage.namespace}.news"
+        self._done = f"{storage.namespace}.done"
 
     async def save(self, items: list[NewsItem]) -> None:
         changes = ", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS if c not in KEEP)
@@ -61,12 +62,31 @@ class NewsStore:
         )
         return [NewsItem(**row) for row in rows]
 
-    async def sort_out(self, since: datetime) -> int:
+    async def filings(self, after: datetime, id: str, limit: int) -> list[NewsItem]:
+        """Oldest first, so that a page can begin where the one before it ended."""
+        rows = await self._pool.fetch(
+            f"""SELECT * FROM {self._table} WHERE kind = 'filing' AND (published_at, id) > ($1, $2)
+                ORDER BY published_at, id LIMIT $3""",
+            after,
+            id,
+            limit,
+        )
+        return [NewsItem(**row) for row in rows]
+
+    async def sort_out(self, filings: list[NewsItem]) -> None:
         """Marks the paperwork among filings that were stored before the filter existed."""
-        found = [i for i in await self.find(kind="filing", since=since, limit=5000) if routine(i.title)]
+        found = [
+            i.model_copy(update={"routine": what}) for i in filings if not i.routine and (what := routine(i.title))
+        ]
         if found:
-            await self.save([i.model_copy(update={"routine": routine(i.title)}) for i in found])
-        return len(found)
+            await self.save(found)
+
+    async def done_at(self, what: str) -> datetime | None:
+        return await self._pool.fetchval(f"SELECT at FROM {self._done} WHERE what = $1", what)
+
+    async def mark_done(self, what: str, at: datetime) -> None:
+        """The first time counts."""
+        await self._pool.execute(f"INSERT INTO {self._done} VALUES ($1, $2) ON CONFLICT DO NOTHING", what, at)
 
     async def some(self, ids: list[str]) -> list[NewsItem]:
         return [NewsItem(**r) for r in await self._pool.fetch(f"SELECT * FROM {self._table} WHERE id = ANY($1)", ids)]
