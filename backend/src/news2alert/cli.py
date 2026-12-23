@@ -300,7 +300,16 @@ def main() -> None:
 
     settings = Settings()
     if args.command == "api":
-        uvicorn.run("news2alert.api:create_app", factory=True, host=args.host, port=args.port, log_level="warning")
+        from .api import WS_MAX_SIZE
+
+        uvicorn.run(
+            "news2alert.api:create_app",
+            factory=True,
+            host=args.host,
+            port=args.port,
+            log_level="warning",
+            ws_max_size=WS_MAX_SIZE,
+        )
     elif args.command in ("worker", "news", "radar", "signals", "bot"):
         job = {
             "worker": run_forever,

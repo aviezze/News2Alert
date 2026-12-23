@@ -55,6 +55,7 @@ NO_REPLAY = 10.0
 WEEK = timedelta(days=7)
 MOST_NEWS = 200  # waiting for one slow page; the rest it can fetch
 MOST_FEEDS = 12  # open pages of one person
+WS_MAX_SIZE = 1 << 16  # bytes; a page sends only a tiny "still here", so incoming frames are capped hard
 OPEN = re.compile(r"/api/(auth/.*|front)")  # without signing in
 # What people other than the owner may ask for. Everything else is closed to them, so a new page is closed until it is
 # added here. Prices, and whatever is worked out from prices, must never be.

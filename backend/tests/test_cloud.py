@@ -199,3 +199,13 @@ async def test_past_prices_are_asked_for_once_per_trading_day_even_after_restart
     for rows, again in zip(first, second, strict=True):
         assert [r[0] for r in again] == [r[0] for r in rows]
         assert [r[1:] for r in again] == [pytest.approx(r[1:], abs=1e-4) for r in rows]
+
+
+def test_the_live_connection_caps_incoming_frames_so_a_visitor_cannot_fill_memory():
+    """A page only ever sends a tiny "still here". Without a cap, 16 MB frames pile up on the free host."""
+    from news2alert.api import WS_MAX_SIZE
+    from news2alert.cloud import build_server
+
+    assert WS_MAX_SIZE <= 65536
+    server = build_server(Settings(_env_file=None))
+    assert server.config.ws_max_size == WS_MAX_SIZE
