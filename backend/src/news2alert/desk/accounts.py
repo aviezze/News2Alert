@@ -144,10 +144,31 @@ class Accounts:
         return await self._pool.fetchval(f"SELECT email FROM {self._ns}.accounts WHERE id = $1", account)
 
     async def check(self, email: str, password: str) -> int | None:
+        row = await self._matching(email, password)
+        return row["id"] if row else None
+
+    async def sign_in(self, email: str, password: str, now: datetime) -> tuple[int, str] | None:
+        """Opens a session only if the password that was right is still the password. A change waits for this, or this
+        waits for the change."""
+        row = await self._matching(email, password)
+        if row is None:
+            return None
+        token = secrets.token_urlsafe(32)
+        opened = await self._pool.fetchval(
+            f"""INSERT INTO {self._ns}.sessions (token, account, until)
+                SELECT $1, id, $2 FROM {self._ns}.accounts WHERE id = $3 AND password = $4 FOR SHARE RETURNING account""",
+            _key(token),
+            now + SESSION,
+            row["id"],
+            row["password"],
+        )
+        return (opened, token) if opened else None
+
+    async def _matching(self, email: str, password: str):
         row = await self._pool.fetchrow(f"SELECT id, password FROM {self._ns}.accounts WHERE email = $1", email)
         kept = row["password"] if row else None
         right = await self._slowly(matches, password, kept or NOBODY)
-        return row["id"] if kept and right else None
+        return row if kept and right else None
 
     async def has_password(self, account: int) -> bool:
         return bool(await self._pool.fetchval(f"SELECT password FROM {self._ns}.accounts WHERE id = $1", account))
@@ -155,24 +176,37 @@ class Accounts:
     async def is_proven(self, account: int) -> bool:
         return bool(await self._pool.fetchval(f"SELECT proven FROM {self._ns}.accounts WHERE id = $1", account))
 
-    async def prove(self, account: int) -> bool:
-        """The address turned out to be theirs. False: that was known. Until now somebody else may have used the account,
-        so the Telegram chat connected to it goes."""
-        proven = await self._pool.fetchval(
-            f"UPDATE {self._ns}.accounts SET proven = true WHERE id = $1 AND NOT proven RETURNING true", account
+    async def _still_in(self, conn, account: int, token: str) -> bool:
+        """Whether this session is open, with the account held until the end of the transaction."""
+        await conn.execute(f"SELECT 1 FROM {self._ns}.accounts WHERE id = $1 FOR UPDATE", account)
+        return await conn.fetchval(
+            f"SELECT EXISTS (SELECT 1 FROM {self._ns}.sessions WHERE token = $1 AND account = $2)", _key(token), account
         )
-        if proven:
-            await self._pool.execute(f"DELETE FROM {self._ns}.chats WHERE account = $1", account)
+
+    async def prove(self, account: int, session: str | None = None) -> bool:
+        """The address turned out to be theirs. False: that was known, or the `session` that says so has ended. Until now
+        somebody else may have used the account, so the Telegram chat connected to it goes."""
+        async with self._pool.acquire() as conn, conn.transaction():
+            if session is not None and not await self._still_in(conn, account, session):
+                return False
+            proven = await conn.fetchval(
+                f"UPDATE {self._ns}.accounts SET proven = true WHERE id = $1 AND NOT proven RETURNING true", account
+            )
+            if proven:
+                await conn.execute(f"DELETE FROM {self._ns}.chats WHERE account = $1", account)
         return bool(proven)
 
-    async def set_password(self, account: int, password: str, keep: str | None = None) -> None:
-        """Signs the account out everywhere, except in the session `keep`."""
+    async def set_password(self, account: int, password: str, keep: str | None = None) -> bool:
+        """Signs the account out everywhere, except in the session `keep`. False: that session has ended meanwhile."""
         kept = await self._slowly(hashed, password)
         async with self._pool.acquire() as conn, conn.transaction():
+            if keep is not None and not await self._still_in(conn, account, keep):
+                return False
             await conn.execute(f"UPDATE {self._ns}.accounts SET password = $2 WHERE id = $1", account, kept)
             await conn.execute(
                 f"DELETE FROM {self._ns}.sessions WHERE account = $1 AND token <> $2", account, _key(keep or "")
             )
+        return True
 
     async def delete(self, account: int) -> None:
         async with self._pool.acquire() as conn, conn.transaction():
@@ -182,14 +216,18 @@ class Accounts:
 
     async def from_google(self, email: str) -> int:
         """Google has checked that the email is theirs. A password from someone who never showed that is removed."""
-        account = await self._pool.fetchval(
-            f"""INSERT INTO {self._ns}.accounts AS a (email) VALUES ($1)
-                ON CONFLICT (email) DO UPDATE SET email = a.email RETURNING id""",
-            email,
-        )
-        if await self.prove(account):
-            await self._pool.execute(f"UPDATE {self._ns}.accounts SET password = NULL WHERE id = $1", account)
-            await self._pool.execute(f"DELETE FROM {self._ns}.sessions WHERE account = $1", account)
+        async with self._pool.acquire() as conn, conn.transaction():
+            account, proven = await conn.fetchrow(  # holds the account until the end of the transaction
+                f"""INSERT INTO {self._ns}.accounts AS a (email) VALUES ($1)
+                    ON CONFLICT (email) DO UPDATE SET email = a.email RETURNING id, proven""",
+                email,
+            )
+            if not proven:
+                await conn.execute(
+                    f"UPDATE {self._ns}.accounts SET proven = true, password = NULL WHERE id = $1", account
+                )
+                await conn.execute(f"DELETE FROM {self._ns}.sessions WHERE account = $1", account)
+                await conn.execute(f"DELETE FROM {self._ns}.chats WHERE account = $1", account)
         return account
 
     async def open_session(self, account: int, now: datetime) -> str:

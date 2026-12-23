@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import ipaddress
 import re
 import secrets
 from collections.abc import AsyncIterator, Callable
@@ -430,6 +432,17 @@ class RateLimiter:
         return self._hits[client] <= self._limit
 
 
+def place(address: str) -> str:
+    """One home connection is one place. With IPv6 it can use any number of addresses, so its network counts."""
+    try:
+        found = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if found.version == 4:
+        return str(found)
+    return str(found.ipv4_mapped or ipaddress.ip_network((found, 64), strict=False))
+
+
 def create_app(
     settings: Settings | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -483,14 +496,14 @@ def create_app(
 
     def caller(request: Request) -> str:
         host = request.client.host if request.client else "unknown"
-        return request.headers.get("x-visitor") or host if settings.behind_proxy else host
+        return place(request.headers.get("x-visitor") or host if settings.behind_proxy else host)
 
     def not_offered(request: Request) -> bool:
         return app.state.service.gemini.on and request.headers.get("cf-ipcountry") in NO_FREE_GEMINI
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        path = request.url.path
+        path = request.scope["path"]  # the one that picks the function; request.url also depends on the Host header
         if path != "/health" and not limiter.allow(caller(request), now()):
             return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
         if not settings.sign_in and door(request) != "local":
@@ -611,8 +624,8 @@ def create_app(
     google = bool(settings.google_client_id and settings.google_client_secret.get_secret_value())
     back = f"{settings.site_address}/api/auth/google/back"
 
-    async def let_in(request: Request, response, account: int):
-        token = await service().accounts.open_session(account, now())
+    async def let_in(request: Request, response, account: int, token: str | None = None):
+        token = token or await service().accounts.open_session(account, now())
         safe = settings.behind_proxy and request.headers.get("x-forwarded-proto") == "https"
         response.set_cookie(
             COOKIE, token, max_age=int(SESSION.total_seconds()), httponly=True, samesite="lax", secure=safe
@@ -708,9 +721,9 @@ def create_app(
     async def try_password(request: Request, email: str) -> None:
         """Counts the try before looking at it, so guesses sent all at once are counted too. It counts for each email
         and place together, so nobody can lock somebody else out."""
-        place, codes = caller(request), service().codes
-        one = await codes.within(f"tries:{email}:{place}", TRIES, TRIES_WITHIN)
-        if not (await codes.within(f"tries:{place}", TRIES_FROM_ONE_PLACE, TRIES_WITHIN) and one):
+        here, codes = caller(request), service().codes
+        one = await codes.within(f"tries:{email}:{here}", TRIES, TRIES_WITHIN)
+        if not (await codes.within(f"tries:{here}", TRIES_FROM_ONE_PLACE, TRIES_WITHIN) and one):
             raise HTTPException(429, "Too many tries. Wait fifteen minutes, or choose “Forgot password”.")
 
     async def was_right(request: Request, email: str) -> None:
@@ -720,13 +733,14 @@ def create_app(
     @app.post("/api/auth/sign-in", dependencies=entry)
     async def sign_in(request: Request, given: Credentials):
         await try_password(request, given.address)
-        account = await service().accounts.check(given.address, given.password)
-        if account is None:
+        opened = await service().accounts.sign_in(given.address, given.password, now())
+        if opened is None:
             raise HTTPException(401, "The email or the password is wrong.")
+        account, token = opened
         await was_right(request, given.address)
         if not await service().accounts.is_proven(account):
             later(send_code("confirm", account, given.address))
-        return await let_in(request, JSONResponse({"email": given.address}), account)
+        return await let_in(request, JSONResponse({"email": given.address}), account, token)
 
     @app.post("/api/auth/sign-out", dependencies=entry)
     async def sign_out(request: Request):
@@ -737,10 +751,12 @@ def create_app(
         return response
 
     @app.post("/api/auth/confirm", dependencies=entry)
-    async def confirm(given: Code, who: SignedIn):
+    async def confirm(request: Request, given: Code, who: SignedIn):
         if not await service().codes.check("confirm", who.email, given.code):
             raise HTTPException(400, "That code is wrong or too old.")
-        await service().accounts.prove(who.id)
+        accounts = service().accounts
+        if not await accounts.prove(who.id, request.cookies.get(COOKIE)) and not await accounts.is_proven(who.id):
+            raise HTTPException(401, "Sign in first.")
         return {"email": who.email}
 
     @app.post("/api/auth/confirm/again", dependencies=entry)
@@ -783,7 +799,8 @@ def create_app(
     @app.post("/api/auth/password", dependencies=entry)
     async def change_password(request: Request, given: NewPassword, who: SignedIn):
         await right_password(request, who, given.old)
-        await service().accounts.set_password(who.id, given.new, keep=request.cookies.get(COOKIE))
+        if not await service().accounts.set_password(who.id, given.new, keep=request.cookies.get(COOKIE)):
+            raise HTTPException(401, "Sign in first.")
         return {"email": who.email}
 
     @app.post("/api/auth/delete", dependencies=entry)
@@ -810,7 +827,7 @@ def create_app(
     async def google_back(request: Request, code: str = "", state: str = ""):
         home, failed = settings.site_address, RedirectResponse(f"{settings.site_address}/?sign-in=failed", 302)
         kept = request.cookies.get(f"{COOKIE}-state", "")
-        if not google or not code or not kept or not secrets.compare_digest(kept, state):
+        if not google or not code or not kept or not secrets.compare_digest(kept.encode(), state.encode()):
             return failed
         email = await google_email(
             code, settings.google_client_id, settings.google_client_secret.get_secret_value(), back
@@ -870,7 +887,8 @@ def create_app(
         """Answered from stored news alone. No prices go into it, so everyone may ask."""
         symbol, s = check(given.symbol), service()
         # By email, not account number: deleting the account and making it again with the same address keeps the count.
-        who = request.state.person.email if settings.sign_in else "owner"
+        # Only a hash of the address is kept, and only for a day.
+        who = hashlib.sha256((request.state.person.email if settings.sign_in else "owner").encode()).hexdigest()
         counted = f"ask:{who}:{now().astimezone(IST).date()}"
         await fewer(
             counted, ask.A_DAY, 86400, f"You have asked {ask.A_DAY} questions today. You can ask again tomorrow."
@@ -882,8 +900,7 @@ def create_app(
             await s.events.between(today - timedelta(days=14), today + FAR, symbol),
         )
         name = next(i.name for i in instruments() if i.symbol == symbol)
-        # keep leaves budget for the news reader, so questions can never use up the day’s Gemini quota.
-        found = await ask.answer(s.gemini, name, given.question, sources, s.bus.client, now, keep=s.gemini.daily // 4)
+        found = await ask.answer(s.gemini, name, given.question, sources, s.bus.client, now)
         return Reply(**found.model_dump(), left=ask.A_DAY - await s.codes.counted(counted))
 
     tone_boards: dict[bool, tuple[datetime, list[ShareTone]]] = {}
@@ -1093,7 +1110,11 @@ def create_app(
                 client.wake.clear()
                 if settings.sign_in and asyncio.get_running_loop().time() - last_check >= auth_recheck_every:
                     last_check = asyncio.get_running_loop().time()
-                    if await person(ws.cookies) is None:  # signed out, password changed elsewhere, or deleted
+                    try:
+                        ended = await person(ws.cookies) is None  # signed out, password changed elsewhere, or deleted
+                    except (asyncpg.PostgresError, asyncpg.InterfaceError, OSError):
+                        ended = False  # the database is away for a moment; ask again next time
+                    if ended:
                         await ws.close(code=1008)
                         return
                 quotes, client.pending = list(client.pending.values()), {}

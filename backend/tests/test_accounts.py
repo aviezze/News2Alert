@@ -133,3 +133,24 @@ async def test_the_live_feed_closes_when_the_session_ends(database_url, redis_ur
                 async with asyncio.timeout(3):
                     while True:
                         await ws.recv()
+
+
+async def test_the_live_feed_survives_a_database_that_is_away_for_a_moment(database_url, redis_url, monkeypatch):
+    async with running(database_url, redis_url, sign_in=True) as system:
+        async with visitor(system) as ben:
+            await join(system, ben, BEN)
+            token = ben.cookies["news2alert"]
+        cookie = {"Cookie": f"news2alert={token}"}
+        async with connect(system.ws_url, origin="http://localhost:3000", additional_headers=cookie) as ws:
+            await receive(ws, "snapshot")
+            tries = []
+
+            async def away(self, token, now):
+                tries.append(1)
+                raise ConnectionRefusedError
+
+            monkeypatch.setattr(Accounts, "who", away)
+            async with asyncio.timeout(5):
+                while len(tries) < 2:
+                    await ws.recv()
+                await ws.recv()

@@ -1,6 +1,7 @@
 """Nobody gets in with an email address that they have not shown to be theirs."""
 
 import asyncio
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -9,12 +10,21 @@ from test_api import running
 from test_login import MAIL, NEW, code_in, letters, soon  # noqa: F401 - letters is a fixture
 
 from news2alert import api
+from news2alert.api import place
 from news2alert.desk.accounts import Accounts
 from news2alert.desk.chats import Chats
 from news2alert.desk.mail import Mail
 from news2alert.desk.store import DeskStore
+from news2alert.storage import Storage
 
+NOW = datetime(2026, 12, 23, 6, 0, tzinfo=UTC)
 GOOGLE = dict(sign_in=True, google_client_id="id", google_client_secret="secret")
+
+
+@pytest.fixture
+async def storage(database_url):
+    async with Storage.open(database_url, "real") as found:
+        yield found
 
 
 @pytest.fixture
@@ -197,3 +207,49 @@ async def test_an_address_nobody_showed_to_be_theirs_goes_after_30_days_with_all
                 await asyncio.sleep(0.01)
         daily.cancel()
         assert len(tries) >= 2
+
+
+async def test_an_old_password_checked_just_before_a_change_opens_no_session(storage):
+    """Somebody who knows the old password must not slip in while it is being changed or removed."""
+    accounts = Accounts(storage)
+    await accounts.create_owner("ana@example.com", None)
+
+    def meanwhile(change):
+        slowly = accounts._slowly
+
+        async def first_the_change(work, *args):
+            accounts._slowly = slowly
+            right = await slowly(work, *args)
+            await change()
+            return right
+
+        accounts._slowly = first_the_change
+
+    ben = await accounts.create("ben@example.com", "the old password", True)
+    account, _ = await accounts.sign_in("ben@example.com", "the old password", NOW)
+    assert account == ben
+    meanwhile(lambda: accounts.set_password(ben, "the new password"))
+    assert await accounts.sign_in("ben@example.com", "the old password", NOW) is None
+
+    await accounts.create("riya@example.com", "typed by a thief", False)
+    meanwhile(lambda: accounts.from_google("riya@example.com"))
+    assert await accounts.sign_in("riya@example.com", "typed by a thief", NOW) is None
+    assert await storage.pool.fetchval("SELECT count(*) FROM real.sessions") == 0
+
+
+async def test_a_session_that_has_ended_can_neither_set_a_password_nor_confirm(storage):
+    accounts = Accounts(storage)
+    await accounts.create_owner("ana@example.com", None)
+    ben = await accounts.create("ben@example.com", "a long password", False)
+    token = await accounts.open_session(ben, NOW)
+    await accounts.close_session(token)
+    assert not await accounts.set_password(ben, "a thief's password", keep=token)
+    assert not await accounts.prove(ben, token)
+    assert await accounts.check("ben@example.com", "a long password") == ben and not await accounts.is_proven(ben)
+
+
+def test_one_home_connection_counts_as_one_place():
+    """An IPv6 connection has more addresses than anyone can count, so limits go by its network."""
+    assert place("2409:40c2:1:2::1") == place("2409:40c2:1:2:ffff::9") != place("2409:40c2:1:3::1")
+    assert place("::ffff:203.0.113.7") == place("203.0.113.7") == "203.0.113.7"
+    assert place("unknown") == "unknown"
