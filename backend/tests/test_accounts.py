@@ -1,8 +1,11 @@
+import asyncio
+
 import httpx
 import pytest
 import websockets
 from conftest import OPEN_AT, make_quote
 from test_api import receive, running
+from websockets.asyncio.client import connect
 
 from news2alert import api
 from news2alert.desk.accounts import Accounts
@@ -113,3 +116,20 @@ async def test_google_sign_in(database_url, redis_url, monkeypatch):
         assert forged.headers["location"].endswith("sign-in=failed")
         await ana.get(f"/api/auth/google/back?code=good&state={state}")
         assert (await ana.get("/api/auth/me")).json()["email"] == "ana@example.com"
+
+
+async def test_the_live_feed_closes_when_the_session_ends(database_url, redis_url):
+    """A connection open since before sign-out, a password change elsewhere, or account deletion must not go on."""
+    async with running(database_url, redis_url, sign_in=True) as system:
+        async with visitor(system) as ben:
+            await join(system, ben, BEN)
+            token = ben.cookies["news2alert"]
+        async with connect(
+            system.ws_url, origin="http://localhost:3000", additional_headers={"Cookie": f"news2alert={token}"}
+        ) as ws:
+            await receive(ws, "snapshot")
+            await Accounts(system.storage).close_session(token)  # as sign-out / password change / delete all do
+            with pytest.raises(websockets.ConnectionClosed):
+                async with asyncio.timeout(3):
+                    while True:
+                        await ws.recv()

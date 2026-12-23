@@ -435,6 +435,7 @@ def create_app(
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     status_every: float = 5.0,
     flush_every: float = 0.25,
+    auth_recheck_every: float = 30.0,
 ) -> FastAPI:
     settings = settings or Settings()
 
@@ -1075,6 +1076,7 @@ def create_app(
         service().clients.add(client)
 
         async def send() -> None:
+            last_check = asyncio.get_running_loop().time()
             with turns.answering():
                 try:
                     snapshot = await service().snapshot()
@@ -1086,6 +1088,11 @@ def create_app(
             while True:
                 await client.wake.wait()
                 client.wake.clear()
+                if settings.sign_in and asyncio.get_running_loop().time() - last_check >= auth_recheck_every:
+                    last_check = asyncio.get_running_loop().time()
+                    if await person(ws.cookies) is None:  # signed out, password changed elsewhere, or deleted
+                        await ws.close(code=1008)
+                        return
                 quotes, client.pending = list(client.pending.values()), {}
                 report, client.status = client.status, None
                 items, client.news = list(client.news.values()), {}

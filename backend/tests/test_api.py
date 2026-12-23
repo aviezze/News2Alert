@@ -39,7 +39,9 @@ async def running(database_url, redis_url, **settings):
     s = Settings(_env_file=None, database_url=database_url, redis_url=redis_url, **settings)
     async with Bus.open(redis_url, s.namespace) as bus, Storage.open(database_url, s.namespace) as storage:
         holder = {}
-        app = create_app(s, now=lambda: holder["system"].now, status_every=0.1, flush_every=0.02)
+        app = create_app(
+            s, now=lambda: holder["system"].now, status_every=0.1, flush_every=0.02, auth_recheck_every=0.1
+        )
         server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning", lifespan="on"))
         holder["system"] = system = System("http://placeholder", bus, storage)
         task = asyncio.create_task(server.serve())
