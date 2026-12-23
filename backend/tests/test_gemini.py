@@ -187,3 +187,13 @@ def test_advice_is_recognised(text):
 )
 def test_facts_are_not_taken_for_advice(text):
     assert not advises(text)
+
+
+async def test_questions_have_their_own_share_so_reading_the_news_goes_on(database_url, redis_url):
+    async with gemini(database_url, redis_url, Google(), gemini_daily_limit=8, gemini_per_minute=100) as g:
+        for _ in range(3):  # three eighths of the day
+            await g.ask("", "", SCHEMA, question=True)
+        assert (await refused(g.ask("", "", SCHEMA, question=True))).kind == "day"
+        for _ in range(5):
+            await g.ask("", "", SCHEMA)
+        assert (await refused(g.ask("", "", SCHEMA))).kind == "day" and await g.used() == 8

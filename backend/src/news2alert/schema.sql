@@ -154,6 +154,7 @@ CREATE TABLE IF NOT EXISTS $ns.briefs (
 
 -- Requests to Gemini, by its own day. It is counted here because a free host forgets everything else when it restarts.
 CREATE TABLE IF NOT EXISTS $ns.gemini_use (day date PRIMARY KEY, used integer NOT NULL);
+ALTER TABLE $ns.gemini_use ADD COLUMN IF NOT EXISTS asked integer NOT NULL DEFAULT 0;  -- of these, for questions of readers
 
 -- What happened once in the life of this database: old filings were sorted, or more shares were added.
 CREATE TABLE IF NOT EXISTS $ns.done (what text PRIMARY KEY, at timestamptz NOT NULL);

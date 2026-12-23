@@ -77,16 +77,19 @@ class Gemini:
         today = self._now().astimezone(GOOGLES_DAY).date()
         return await self._pool.fetchval(f"SELECT used FROM {self._table} WHERE day = $1", today) or 0
 
-    async def ask(self, task: str, text: str, schema: dict, keep: int = 0, second: bool = False) -> Any:
+    async def ask(
+        self, task: str, text: str, schema: dict, keep: int = 0, second: bool = False, question: bool = False
+    ) -> Any:
         """What Gemini writes, as data. `keep`: for work in the background, how many of today's requests it leaves to others.
-        `second`: ask the other model first, for a second opinion."""
+        `second`: ask the other model first, for a second opinion. `question`: a reader asks. All readers together have a
+        share of the day, so that reading the news goes on however much is asked."""
         if not self.on:
             raise NoAnswer("off", "Gemini is not set up.")
         trouble = NoAnswer("busy", "Gemini is resting after a problem and is asked again in a few minutes.")
         for model in self._models[::-1] if second else self._models:
             if self._rests.get(model, self._now()) > self._now():
                 continue
-            await self._take_one(keep)
+            await self._take_one(keep, question)
             try:
                 return await self._once(model, task, text, schema)
             except NoAnswer as found:
@@ -94,16 +97,19 @@ class Gemini:
                 trouble = found
         raise trouble
 
-    async def _take_one(self, keep: int) -> None:
+    async def _take_one(self, keep: int, question: bool) -> None:
         minute = f"gemini:{int(self._now().timestamp() // 60)}"
         if not await self._counts.within(minute, self.per_minute - (FOR_READERS if keep else 0), 120):
             await self._counts.give_back(minute)
             raise NoAnswer("minute", "Gemini has had enough questions this minute. Try again in a moment.")
         counted = await self._pool.fetchval(
-            f"""INSERT INTO {self._table} AS t VALUES ($1, 1)
-                ON CONFLICT (day) DO UPDATE SET used = t.used + 1 WHERE t.used < $2 RETURNING used""",
+            f"""INSERT INTO {self._table} AS t (day, used, asked) VALUES ($1, 1, $3)
+                ON CONFLICT (day) DO UPDATE SET used = t.used + 1, asked = t.asked + $3
+                WHERE t.used < $2 AND ($3 = 0 OR t.asked < $4) RETURNING used""",
             self._now().astimezone(GOOGLES_DAY).date(),
             self.daily - keep,
+            int(question),
+            max(1, self.daily * 3 // 8),
         )
         if counted is None:
             raise NoAnswer("day", "The free questions for today are used up. They start again at about 1:30 pm.")
