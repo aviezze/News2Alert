@@ -866,10 +866,12 @@ def create_app(
         return await service().briefs.recent()
 
     @app.post("/api/ask", dependencies=[Depends(own_page)])
-    async def ask_about(given: Question, owner: Owner, full: Full) -> Reply:
+    async def ask_about(request: Request, given: Question, owner: Owner, full: Full) -> Reply:
         """Answered from stored news alone. No prices go into it, so everyone may ask."""
         symbol, s = check(given.symbol), service()
-        counted = f"ask:{owner}:{now().astimezone(IST).date()}"
+        # By email, not account number: deleting the account and making it again with the same address keeps the count.
+        who = request.state.person.email if settings.sign_in else "owner"
+        counted = f"ask:{who}:{now().astimezone(IST).date()}"
         await fewer(
             counted, ask.A_DAY, 86400, f"You have asked {ask.A_DAY} questions today. You can ask again tomorrow."
         )
@@ -880,7 +882,8 @@ def create_app(
             await s.events.between(today - timedelta(days=14), today + FAR, symbol),
         )
         name = next(i.name for i in instruments() if i.symbol == symbol)
-        found = await ask.answer(s.gemini, name, given.question, sources, s.bus.client, now)
+        # keep leaves budget for the news reader, so questions can never use up the day’s Gemini quota.
+        found = await ask.answer(s.gemini, name, given.question, sources, s.bus.client, now, keep=s.gemini.daily // 4)
         return Reply(**found.model_dump(), left=ask.A_DAY - await s.codes.counted(counted))
 
     tone_boards: dict[bool, tuple[datetime, list[ShareTone]]] = {}

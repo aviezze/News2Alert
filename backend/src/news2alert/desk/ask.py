@@ -141,7 +141,13 @@ def _usable(answer: Any, sources: list[Source], known: str) -> tuple[str, list[s
 
 
 async def answer(
-    gemini: Gemini, name: str, question: str, sources: list[Source], cache: Any, now: Callable[[], datetime]
+    gemini: Gemini,
+    name: str,
+    question: str,
+    sources: list[Source],
+    cache: Any,
+    now: Callable[[], datetime],
+    keep: int = 0,
 ) -> Given:
     if not sources:
         return Given(text=f"There is nothing stored about {name} from the last 30 days.", by="facts", sources=[])
@@ -157,7 +163,9 @@ async def answer(
     text, wrong, again = "", [], ""
     try:
         for _ in range(2):
-            text, wrong = _usable(await gemini.ask(TASK, asked + again, SCHEMA), sources, f"{listed} {question}")
+            text, wrong = _usable(
+                await gemini.ask(TASK, asked + again, SCHEMA, keep=keep), sources, f"{listed} {question}"
+            )
             if text and not wrong:
                 break
             again = (

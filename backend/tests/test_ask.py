@@ -6,12 +6,13 @@ from datetime import date, datetime, timedelta
 import httpx
 import pytest
 from conftest import make_news
-from test_accounts import ANA, BEN, join, visitor
+from test_accounts import ANA, BEN, HERE, join, visitor
 from test_api import running
 from test_gemini import Google
 from test_radar_rumours import NOW as THEN
 from test_radar_rumours import TALKS, news, told
 
+from news2alert.desk.accounts import Accounts
 from news2alert.desk.ask import NOT_ADVICE, check_numbers
 from news2alert.gemini import Gemini
 from news2alert.market.clock import IST
@@ -204,3 +205,43 @@ def test_numbers_may_be_rounded_but_not_invented():
         assert check_numbers(fine, known) == (fine, [])
     kept, wrong = check_numbers("Profit rose 12.46%. Sales rose 40%.", known)
     assert kept == "Profit rose 12.46%." and wrong == ["40"]
+
+
+async def test_questions_keep_budget_for_the_news_reader():
+    """Even many questions must not use up the day's Gemini budget that the alerts need."""
+    from news2alert.desk import ask as ask_module
+
+    class Recorder:
+        on = True
+
+        def __init__(self):
+            self.keep = None
+
+        async def ask(self, task, text, schema, keep=0, second=False):
+            self.keep = keep
+            return {"answer": "TCS won an order [1].", "cited": [1]}
+
+    class Cache:
+        async def get(self, key):
+            return None
+
+        async def set(self, key, value, ex=None):
+            return None
+
+    rec = Recorder()
+    source = ask_module.Source(n=1, kind="News", text="TCS won an order", label="BS", at=NOW)
+    given = await ask_module.answer(rec, "TCS", "What happened?", [source], Cache(), lambda: NOW, keep=90)
+    assert rec.keep == 90 and given.by == "gemini"
+
+
+async def test_the_daily_question_limit_is_not_reset_by_leaving_and_rejoining(database_url, redis_url, google):
+    async with running(database_url, redis_url, **GEMINI) as system, visitor(system) as zoe:
+        await Accounts(system.storage).create_owner("owner@example.com", "owns the site")  # so zoe is a visitor
+        await fill(system)
+        google.says = [says("TCS won an order [1].", 1)] * 5
+        who = {"email": "zoe@example.com", "password": "a long password"}
+        await join(system, zoe, who)
+        assert (await ask(zoe, **HERE)).json()["left"] == 9
+        assert (await zoe.post("/api/auth/delete", json={"password": who["password"]}, headers=HERE)).status_code == 200
+        await join(system, zoe, who)  # same address, new account row
+        assert (await ask(zoe, **HERE)).json()["left"] == 8  # not back to 9
